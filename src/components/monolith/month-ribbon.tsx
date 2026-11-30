@@ -55,7 +55,7 @@ export function MonthRibbon({
     <div
       role="tablist"
       aria-label="Select period"
-      className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-4 sm:px-0 py-2"
+      className="flex items-center gap-1.5 overflow-x-auto no-scrollbar atelier-hairline-edge px-5 sm:px-1 py-2"
     >
       {items.map((item) => {
         const active = selectedMonth === item.id;
@@ -70,17 +70,17 @@ export function MonthRibbon({
               haptic();
               onSelectMonth(item.id);
             }}
-            className={`relative shrink-0 min-h-[36px] px-3.5 rounded-full text-xs font-semibold tracking-tight transition-colors cursor-pointer touch-manipulation ${
+            className={`relative shrink-0 min-h-[36px] px-3.5 rounded-full text-xs font-semibold tracking-tight transition-all active:scale-95 cursor-pointer touch-manipulation ${
               active
-                ? 'text-[var(--volt-fg)]'
-                : 'text-muted-foreground hover:text-foreground border border-[var(--hairline)]'
+                ? 'text-[var(--volt-fg)] shadow-sm'
+                : 'text-muted-foreground hover:text-foreground border border-[var(--hairline)] bg-[var(--surface-elevated)]'
             }`}
           >
             {active && (
               <motion.div
                 layoutId="monolith-month-pill"
-                className="absolute inset-0 rounded-full bg-[var(--volt)] pointer-events-none"
-                transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                className="absolute inset-0 rounded-full bg-[var(--volt)] shadow-[0_4px_14px_-4px_var(--volt)] pointer-events-none"
+                transition={{ type: 'spring', stiffness: 480, damping: 34 }}
               />
             )}
             <span className="relative z-10">{item.label}</span>

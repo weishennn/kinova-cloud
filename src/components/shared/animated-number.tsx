@@ -10,6 +10,7 @@ type AnimatedNumberProps = {
   showPlus?: boolean;
   formatValue?: (value: number) => string;
   animateOnMount?: boolean;
+  className?: string;
 };
 
 function formatNumber(value: number, prefix: string, suffix: string, decimals: number, showPlus: boolean) {
@@ -36,6 +37,7 @@ export function AnimatedNumber({
   showPlus = false,
   formatValue,
   animateOnMount = false,
+  className = '',
 }: AnimatedNumberProps) {
   const spanRef = useRef<HTMLSpanElement>(null);
   const previousValueRef = useRef(animateOnMount ? 0 : value);
@@ -83,7 +85,7 @@ export function AnimatedNumber({
   }, [value, prefix, suffix, decimals, showPlus, formatValue]);
 
   return (
-    <span ref={spanRef} className="font-mono tabular-nums tracking-tight whitespace-nowrap">
+    <span ref={spanRef} className={`num-hero whitespace-nowrap ${className}`}>
       {formatValue ? formatValue(value) : formatNumber(value, prefix, suffix, decimals, showPlus)}
     </span>
   );

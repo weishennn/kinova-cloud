@@ -28,6 +28,11 @@ import { getLocalDateString } from '@/lib/date-helper';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { AnimatedNumber } from '@/components/shared/animated-number';
 import { ThemeChartTooltip } from '@/components/shared/theme-chart-tooltip';
+import {
+  SegmentedPillTabs,
+  SpotlightSurface,
+  KineticProgressTrack,
+} from '@/components/monolith/kinetic-primitives';
 import { CockpitPageHeading } from '@/components/money-cockpit/cockpit-page-heading';
 import { CockpitModal, CockpitModalHeader } from '@/components/money-cockpit/cockpit-modal';
 import { MoneyCalculator } from '@/components/shared/money-calculator';
@@ -1273,58 +1278,52 @@ export default function InvestmentsPage() {
       />
 
       {/* Monthly Investment & Savings Execution Goal Bar */}
-      <div className="p-4 sm:p-5 rounded-[20px] border border-black/[0.08] dark:border-white/[0.08] bg-card shadow-[0_1px_2px_rgba(17,20,24,0.03)] space-y-3">
+      <div className="atelier-card p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Sparkles className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0" />
+            <Sparkles className="h-4 w-4 shrink-0" style={{ color: 'var(--volt)' }} />
             <span className="text-xs font-semibold text-foreground">
               Monthly Wealth Building Plan ({allocation.savingsTargetPct + allocation.investmentTargetPct}% of RM{'\u00A0'}{allocation.baselineIncome.toLocaleString()} Income)
             </span>
           </div>
-          <span className="text-xs font-mono font-bold whitespace-nowrap tabular-nums text-emerald-700 dark:text-emerald-400">
+          <span className="text-xs font-semibold whitespace-nowrap num-hero kinova-money" style={{ color: 'var(--volt)' }}>
             RM{'\u00A0'}{(allocation.actualInvestedThisMonth + allocation.actualSavedThisMonth).toFixed(0)} / RM{'\u00A0'}{(allocation.targetInvestmentAmount + allocation.targetSavingsAmount).toLocaleString()} achieved
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           {/* Market Investment Target */}
-          <div className="p-3 rounded-2xl bg-white/70 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-700/50 space-y-1.5">
+          <div className="p-3.5 rounded-2xl bg-black/[0.025] dark:bg-white/[0.04] border border-[var(--hairline)] space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1.5 min-w-0 truncate">
-                <span>📈 Market ({allocation.investmentTargetPct}% goal)</span>
+              <span className="font-medium text-muted-foreground flex items-center gap-1.5 min-w-0 truncate">
+                <span>Market ({allocation.investmentTargetPct}% goal)</span>
               </span>
-              <span className="font-mono font-bold text-slate-900 dark:text-white shrink-0 whitespace-nowrap tabular-nums">
+              <span className="font-semibold text-foreground shrink-0 whitespace-nowrap num-hero kinova-money">
                 RM{'\u00A0'}{allocation.actualInvestedThisMonth.toFixed(0)} / RM{'\u00A0'}{allocation.targetInvestmentAmount.toLocaleString()}
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-700">
-              <div
-                className="h-full rounded-full bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 transition-all duration-500"
-                style={{
-                  width: `${Math.min(100, allocation.targetInvestmentAmount > 0 ? (allocation.actualInvestedThisMonth / allocation.targetInvestmentAmount) * 100 : 0)}%`,
-                }}
-              />
-            </div>
+            <KineticProgressTrack
+              percent={allocation.targetInvestmentAmount > 0 ? (allocation.actualInvestedThisMonth / allocation.targetInvestmentAmount) * 100 : 0}
+              tone="volt"
+              heightClass="h-2"
+            />
           </div>
 
           {/* Cash / Safe Savings Target */}
-          <div className="p-3 rounded-2xl bg-white/70 dark:bg-zinc-800/40 border border-slate-200/60 dark:border-zinc-700/50 space-y-1.5">
+          <div className="p-3.5 rounded-2xl bg-black/[0.025] dark:bg-white/[0.04] border border-[var(--hairline)] space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="font-medium text-slate-700 dark:text-zinc-300 flex items-center gap-1.5 min-w-0 truncate">
-                <span>🛡️ Cash &amp; FD ({allocation.savingsTargetPct}% goal)</span>
+              <span className="font-medium text-muted-foreground flex items-center gap-1.5 min-w-0 truncate">
+                <span>Cash &amp; FD ({allocation.savingsTargetPct}% goal)</span>
               </span>
-              <span className="font-mono font-bold text-slate-900 dark:text-white shrink-0 whitespace-nowrap tabular-nums">
+              <span className="font-semibold text-foreground shrink-0 whitespace-nowrap num-hero kinova-money">
                 RM{'\u00A0'}{allocation.actualSavedThisMonth.toFixed(0)} / RM{'\u00A0'}{allocation.targetSavingsAmount.toLocaleString()}
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-zinc-700">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-500"
-                style={{
-                  width: `${Math.min(100, allocation.targetSavingsAmount > 0 ? (allocation.actualSavedThisMonth / allocation.targetSavingsAmount) * 100 : 0)}%`,
-                }}
-              />
-            </div>
+            <KineticProgressTrack
+              percent={allocation.targetSavingsAmount > 0 ? (allocation.actualSavedThisMonth / allocation.targetSavingsAmount) * 100 : 0}
+              tone="emerald"
+              heightClass="h-2"
+            />
           </div>
         </div>
       </div>
@@ -1342,59 +1341,47 @@ export default function InvestmentsPage() {
         </div>
       )}
 
-      {/* KINOVA MONOLITH Portfolio Hero + Horizontal SwipeDeck */}
-      <section className="pt-2 pb-6 border-b border-[var(--hairline)] space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-              PORTFOLIO VALUE
-            </span>
-            <span
-              className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold kinova-money"
-              style={{
-                backgroundColor: totalPnl >= 0 ? 'var(--volt)' : 'var(--coral)',
-                color: totalPnl >= 0 ? 'var(--volt-fg)' : '#FFFFFF',
-              }}
-            >
-              {totalReturnPercent >= 0 ? '+' : ''}{totalReturnPercent.toFixed(2)}%
-            </span>
+      {/* KINOVA KINETIC Portfolio Hero + Horizontal SwipeDeck */}
+      <section className="space-y-4">
+        <SpotlightSurface className="p-5 sm:p-7 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-muted-foreground">
+                Portfolio Value
+              </span>
+              <span
+                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold num-hero kinova-money"
+                style={{
+                  backgroundColor: totalPnl >= 0 ? 'var(--volt)' : 'var(--coral)',
+                  color: totalPnl >= 0 ? 'var(--volt-fg)' : '#FFFFFF',
+                }}
+              >
+                {totalReturnPercent >= 0 ? '+' : ''}{totalReturnPercent.toFixed(2)}%
+              </span>
+            </div>
+
+            <SegmentedPillTabs
+              layoutId="invest-cost-basis"
+              value={costBasisMethod}
+              onChange={setCostBasisMethod}
+              ariaLabel="Cost basis calculation"
+              items={[
+                { id: 'fifo', label: 'FIFO' },
+                { id: 'weighted', label: 'Weighted' },
+              ]}
+            />
           </div>
 
-          <div className="inline-flex rounded-full bg-[var(--muted)] p-0.5 border border-[var(--hairline)] text-xs">
-            <button
-              type="button"
-              onClick={() => setCostBasisMethod('fifo')}
-              className={`px-3 py-1 rounded-full font-mono text-[11px] font-semibold cursor-pointer transition-colors ${
-                costBasisMethod === 'fifo'
-                  ? 'bg-[var(--volt)] text-[var(--volt-fg)]'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              FIFO
-            </button>
-            <button
-              type="button"
-              onClick={() => setCostBasisMethod('weighted')}
-              className={`px-3 py-1 rounded-full font-mono text-[11px] font-semibold cursor-pointer transition-colors ${
-                costBasisMethod === 'weighted'
-                  ? 'bg-[var(--volt)] text-[var(--volt-fg)]'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Weighted
-            </button>
+          <div className="text-[40px] sm:text-[58px] leading-[1.02] font-bold num-hero text-foreground kinova-money">
+            <AnimatedNumber value={totalMarketValue} animateOnMount />
           </div>
-        </div>
-
-        <div className="text-[44px] sm:text-[64px] leading-none font-bold font-mono tracking-[-0.04em] tabular-nums text-foreground kinova-money">
-          <AnimatedNumber value={totalMarketValue} animateOnMount />
-        </div>
+        </SpotlightSurface>
 
         {/* Horizontal Thumb-Swipe Telemetry Deck */}
-        <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pt-1">
+        <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory py-0.5">
           {/* Unrealized P&L */}
-          <div className="snap-start shrink-0 w-[75vw] sm:w-[240px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+          <div className="snap-start shrink-0 w-[76vw] sm:w-[245px] atelier-card p-5 space-y-2">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Unrealized P&L</span>
               {totalPnl >= 0 ? (
                 <TrendingUp className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
@@ -1403,12 +1390,12 @@ export default function InvestmentsPage() {
               )}
             </div>
             <div
-              className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight kinova-money"
+              className="text-2xl sm:text-[26px] font-bold num-hero kinova-money"
               style={{ color: totalPnl >= 0 ? 'var(--volt)' : 'var(--coral)' }}
             >
               <AnimatedNumber value={totalPnl} showPlus animateOnMount />
             </div>
-            <p className="text-[11px] font-mono text-muted-foreground truncate">
+            <p className="text-xs text-muted-foreground truncate">
               {totalReturnPercent >= 0 ? '+' : ''}{totalReturnPercent.toFixed(2)}% floating
             </p>
           </div>
@@ -1422,18 +1409,20 @@ export default function InvestmentsPage() {
                   : portfolioReport.totalRealizedPnLWeightedMyr
                 : totalRealizedPnl;
             return (
-              <div className="snap-start shrink-0 w-[75vw] sm:w-[240px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-2">
-                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              <div className="snap-start shrink-0 w-[76vw] sm:w-[245px] atelier-card p-5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                   <span>Realized P&L</span>
-                  <span className="uppercase">{costBasisMethod}</span>
+                  <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold uppercase">
+                    {costBasisMethod}
+                  </span>
                 </div>
                 <div
-                  className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight kinova-money"
+                  className="text-2xl sm:text-[26px] font-bold num-hero kinova-money"
                   style={{ color: realizedVal >= 0 ? 'var(--volt)' : 'var(--coral)' }}
                 >
                   <AnimatedNumber value={realizedVal} showPlus animateOnMount />
                 </div>
-                <p className="text-[11px] font-mono text-muted-foreground truncate">
+                <p className="text-xs text-muted-foreground truncate">
                   Locked closed trades
                 </p>
               </div>
@@ -1441,29 +1430,29 @@ export default function InvestmentsPage() {
           })()}
 
           {/* Capital Invested */}
-          <div className="snap-start shrink-0 w-[75vw] sm:w-[240px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+          <div className="snap-start shrink-0 w-[76vw] sm:w-[245px] atelier-card p-5 space-y-2">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Capital Invested</span>
               <DollarSign className="h-3.5 w-3.5 text-[var(--amber)]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight text-foreground kinova-money">
+            <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
               <AnimatedNumber value={totalCostBasis} animateOnMount />
             </div>
-            <p className="text-[11px] font-mono text-muted-foreground truncate">
+            <p className="text-xs text-muted-foreground truncate">
               Active cost basis
             </p>
           </div>
 
           {/* Annual Dividends */}
-          <div className="snap-start shrink-0 w-[75vw] sm:w-[240px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+          <div className="snap-start shrink-0 w-[76vw] sm:w-[245px] atelier-card p-5 space-y-2">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Annual Dividends</span>
               <Sparkles className="h-3.5 w-3.5 text-[var(--amber)]" />
             </div>
-            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight text-[var(--amber)] kinova-money">
+            <div className="text-2xl sm:text-[26px] font-bold num-hero text-[var(--amber)] kinova-money">
               <AnimatedNumber value={annualRealizedGain} animateOnMount />
             </div>
-            <p className="text-[11px] font-mono text-muted-foreground truncate">
+            <p className="text-xs text-muted-foreground truncate">
               Received in {new Date().getFullYear()}
             </p>
           </div>

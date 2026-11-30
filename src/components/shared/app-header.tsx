@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { RefreshCw, Check, LoaderCircle, Eye, EyeOff, Plus, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSyncAndRefresh } from '@/hooks/useSyncAndRefresh';
@@ -91,36 +92,53 @@ export function AppHeader() {
             <Link
               href="/settings"
               title={lastSyncError || 'Click to inspect pending sync items in Settings'}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-muted-foreground hover:text-foreground shrink-0"
             >
-              <span
-                className="h-1.5 w-1.5 rounded-full shrink-0"
-                style={{ backgroundColor: isWarning ? 'var(--amber)' : 'var(--volt)' }}
-              />
-              <span className="hidden xs:inline">{statusLabel}</span>
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span
+                  className="animate-kinetic-beacon absolute inset-0 rounded-full"
+                  style={{ backgroundColor: isWarning ? 'var(--amber)' : 'var(--volt)' }}
+                />
+                <span
+                  className="relative inline-flex rounded-full h-2 w-2"
+                  style={{ backgroundColor: isWarning ? 'var(--amber)' : 'var(--volt)' }}
+                />
+              </span>
+              <span>{statusLabel}</span>
             </Link>
           ) : (
             <span
               title={lastSyncError || statusLabel}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-muted-foreground shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] px-2.5 py-1 text-[11px] font-medium text-muted-foreground shrink-0"
             >
-              <span
-                className="h-1.5 w-1.5 rounded-full shrink-0"
-                style={{
-                  backgroundColor: isWarning
-                    ? 'var(--coral)'
-                    : isHealthy
-                      ? 'var(--volt)'
-                      : 'var(--muted-foreground)',
-                }}
-              />
-              <span className="hidden sm:inline">{statusLabel}</span>
+              <span className="relative flex h-2 w-2 shrink-0">
+                {isHealthy && (
+                  <span
+                    className="animate-kinetic-beacon absolute inset-0 rounded-full"
+                    style={{ backgroundColor: 'var(--volt)' }}
+                  />
+                )}
+                <span
+                  className="relative inline-flex rounded-full h-2 w-2"
+                  style={{
+                    backgroundColor: isWarning
+                      ? 'var(--coral)'
+                      : isHealthy
+                        ? 'var(--volt)'
+                        : 'var(--muted-foreground)',
+                  }}
+                />
+              </span>
+              <span>{statusLabel}</span>
             </span>
           )}
         </div>
 
         {/* Center: Clean Editorial Desktop Navigation */}
-        <nav aria-label="Desktop navigation" className="hidden lg:flex items-center gap-1">
+        <nav
+          aria-label="Desktop navigation"
+          className="hidden lg:flex items-center gap-1 rounded-full border border-[var(--hairline)] bg-black/[0.03] dark:bg-white/[0.04] p-1"
+        >
           {DESKTOP_NAV_LINKS.map((item) => {
             const active = isActiveLink(item.href);
             return (
@@ -128,13 +146,20 @@ export function AppHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold tracking-tight transition-colors ${
+                className={`relative px-3.5 py-1 rounded-full text-xs font-semibold tracking-tight transition-colors ${
                   active
-                    ? 'bg-[var(--volt)] text-[var(--volt-fg)]'
+                    ? 'text-[var(--volt-fg)]'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {item.label}
+                {active && (
+                  <motion.span
+                    layoutId="desktop-nav-pill"
+                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                    className="absolute inset-0 rounded-full bg-[var(--volt)] pointer-events-none"
+                  />
+                )}
+                <span className="relative z-10">{item.label}</span>
               </Link>
             );
           })}

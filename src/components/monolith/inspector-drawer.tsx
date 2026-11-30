@@ -55,8 +55,9 @@ export function InspectorDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/70 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/65 backdrop-blur-md"
           />
 
           <motion.aside
@@ -72,8 +73,8 @@ export function InspectorDrawer({
             initial={isMobile ? { y: '100%' } : { x: '100%' }}
             animate={isMobile ? { y: 0 } : { x: 0 }}
             exit={isMobile ? { y: '100%' } : { x: '100%' }}
-            transition={{ type: 'spring', stiffness: 440, damping: 38 }}
-            className="relative z-10 w-full sm:max-w-[440px] max-h-[88dvh] sm:max-h-none sm:h-full flex flex-col rounded-t-[28px] sm:rounded-none sm:rounded-l-[28px] border-t sm:border-t-0 sm:border-l border-[var(--hairline)] bg-[var(--card)] overflow-hidden pb-[env(safe-area-inset-bottom)]"
+            transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+            className="relative z-10 w-full sm:max-w-[440px] max-h-[88dvh] sm:max-h-none sm:h-full flex flex-col rounded-t-[30px] sm:rounded-none sm:rounded-l-[30px] border-t sm:border-t-0 sm:border-l border-[var(--hairline)] bg-[var(--card)]/95 backdrop-blur-2xl shadow-[0_-20px_50px_-15px_rgba(0,0,0,0.45)] overflow-hidden pb-[env(safe-area-inset-bottom)]"
           >
             {/* Drag handle & header bound to dragControls so inner scroll never fights swipe-to-dismiss */}
             <div

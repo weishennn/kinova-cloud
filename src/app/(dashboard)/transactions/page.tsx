@@ -21,7 +21,9 @@ import { useAppStore } from '@/stores/app-store';
 import { TransactionDetailModal } from '@/components/shared/transaction-detail-modal';
 import { SmartQuickInput } from '@/components/shared/smart-quick-input';
 import { MonthRibbon } from '@/components/monolith/month-ribbon';
+import { SpotlightSurface } from '@/components/monolith/kinetic-primitives';
 import { AnimatedNumber } from '@/components/shared/animated-number';
+import { CATEGORY_COLORS } from '@/lib/design-tokens';
 import { toast } from 'sonner';
 import { confirmAction } from '@/stores/confirm-dialog-store';
 import { getAmountInBaseCurrency } from '@/lib/currency';
@@ -269,6 +271,15 @@ export default function TransactionsPage() {
         ? 'RM\u00A0'
         : `${t.currency}\u00A0`;
 
+    const catColor =
+      CATEGORY_COLORS[t.category as keyof typeof CATEGORY_COLORS] || 'var(--coral)';
+    const iconColor =
+      isIncome || isSell
+        ? 'var(--volt)'
+        : isInvestment || isInst
+        ? 'var(--amber)'
+        : catColor;
+
     return (
       <div
         key={keyId}
@@ -282,18 +293,19 @@ export default function TransactionsPage() {
           }
         }}
         onClick={() => setSelectedTx(t)}
-        className="w-full min-h-[60px] px-4 sm:px-0 py-3.5 flex cursor-pointer items-center justify-between gap-3 active:bg-foreground/[0.04] transition-colors focus-visible:ring-2 focus-visible:ring-[var(--volt)]"
+        className="w-full min-h-[64px] px-4 sm:px-1 py-3.5 flex cursor-pointer items-center justify-between gap-3 active:scale-[0.99] active:bg-foreground/[0.03] transition-all focus-visible:ring-2 focus-visible:ring-[var(--volt)]"
       >
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <div
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--hairline)]"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[var(--hairline)]"
             style={{
-              color:
+              color: iconColor,
+              backgroundColor:
                 isIncome || isSell
-                  ? 'var(--volt)'
+                  ? 'var(--surface-spotlight)'
                   : isInvestment || isInst
-                  ? 'var(--amber)'
-                  : 'var(--coral)',
+                  ? 'rgba(217, 119, 6, 0.12)'
+                  : `${catColor}18`,
             }}
           >
             {isIncome || isSell ? (
@@ -313,23 +325,23 @@ export default function TransactionsPage() {
                 {t.description || t.category}
               </p>
               {isTrixpense && (
-                <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full border border-[var(--hairline)] font-mono text-muted-foreground">
+                <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full border border-[var(--hairline)] font-medium text-muted-foreground">
                   Trixpense
                 </span>
               )}
               {t.receiptUrl ? (
                 <Receipt className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--volt)' }} aria-label="Receipt attached" />
               ) : taxCat ? (
-                <span className="shrink-0 text-[10px] font-mono text-[var(--amber)]">No Receipt</span>
+                <span className="shrink-0 text-[10px] font-medium text-[var(--amber)]">No Receipt</span>
               ) : null}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-[11px] font-mono text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5 text-xs text-muted-foreground">
               <span>{t.category}</span>
               {rec && <span>· {rec.compactLabel}</span>}
               {taxCat && <span style={{ color: 'var(--volt)' }}>· LHDN {taxCat.shortName}</span>}
               {isInst && (
-                <span className="text-[var(--amber)]">
+                <span className="text-[var(--amber)] font-medium">
                   · {instMatch ? `Inst ${instMatch[1]}` : 'Installment'}
                 </span>
               )}
@@ -341,7 +353,7 @@ export default function TransactionsPage() {
         <div className="flex items-center gap-2 shrink-0">
           <div className="text-right">
             <div
-              className="text-sm font-bold font-mono tabular-nums whitespace-nowrap kinova-money"
+              className="text-sm font-semibold num-hero whitespace-nowrap kinova-money"
               style={{
                 color: isIncome || isSell ? 'var(--volt)' : isInvestment ? 'var(--amber)' : 'var(--foreground)',
               }}
@@ -351,7 +363,7 @@ export default function TransactionsPage() {
               {t.amount.toFixed(2)}
             </div>
             {t.currency && t.currency !== 'MYR' && t.baseAmount && t.baseAmount > 0 && (
-              <div className="text-[10px] text-muted-foreground font-mono tabular-nums kinova-money">
+              <div className="text-[11px] text-muted-foreground num-hero kinova-money">
                 ≈ RM{'\u00A0'}{t.baseAmount.toFixed(2)}
               </div>
             )}
@@ -402,52 +414,62 @@ export default function TransactionsPage() {
       />
 
       {/* Quick AI Entry */}
-      <section className="px-4 sm:px-0 pt-2 pb-4 border-b border-[var(--hairline)]">
+      <section className="px-4 sm:px-0 pt-2 pb-4">
         <SmartQuickInput />
       </section>
 
-      {/* ZERO-CARD LEDGER HERO */}
-      <section className="px-4 sm:px-0 pt-5 pb-6 border-b border-[var(--hairline)] space-y-4">
-        <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-          <span>LEDGER · {formatPeriodDisplay(selectedMonth).toUpperCase()}</span>
-          <span>{filteredTransactions.length} ENTRIES</span>
-        </div>
+      {/* KINETIC LEDGER SPOTLIGHT HERO */}
+      <section className="px-4 sm:px-0 pb-5">
+        <SpotlightSurface className="p-5 sm:p-7 space-y-4">
+          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+            <span>Ledger · {formatPeriodDisplay(selectedMonth)}</span>
+            <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
+              {filteredTransactions.length} entries
+            </span>
+          </div>
 
-        {filterType === 'investment' ? (
-          <div>
-            <div className="text-[44px] sm:text-[56px] leading-none font-bold font-mono tracking-[-0.04em] tabular-nums text-foreground kinova-money">
-              <AnimatedNumber value={displaySummary.totalInvested} animateOnMount />
+          {filterType === 'investment' ? (
+            <div>
+              <div className="text-[40px] sm:text-[54px] leading-[1.02] font-bold num-hero text-foreground kinova-money">
+                <AnimatedNumber value={displaySummary.totalInvested} animateOnMount />
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs kinova-money">
+                <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
+                  Buys <strong className="font-semibold text-foreground num-hero">RM{'\u00A0'}{displaySummary.investedBuys.toFixed(0)}</strong>
+                </span>
+                <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
+                  Sells <strong className="font-semibold num-hero" style={{ color: 'var(--volt)' }}>RM{'\u00A0'}{displaySummary.investedSells.toFixed(0)}</strong>
+                </span>
+                {displaySummary.savingsDeposits > 0 && (
+                  <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
+                    Cash Savings <strong className="font-semibold text-foreground num-hero">RM{'\u00A0'}{displaySummary.savingsDeposits.toFixed(0)}</strong>
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono text-muted-foreground kinova-money">
-              <span>Buys RM{'\u00A0'}{displaySummary.investedBuys.toFixed(0)}</span>
-              <span style={{ color: 'var(--volt)' }}>Sells RM{'\u00A0'}{displaySummary.investedSells.toFixed(0)}</span>
-              {displaySummary.savingsDeposits > 0 && (
-                <span>Cash Savings RM{'\u00A0'}{displaySummary.savingsDeposits.toFixed(0)}</span>
-              )}
+          ) : (
+            <div>
+              <div
+                className={`text-[40px] sm:text-[54px] leading-[1.02] font-bold num-hero kinova-money ${
+                  displaySummary.balance < 0 ? 'text-[var(--coral)]' : 'text-foreground'
+                }`}
+              >
+                <AnimatedNumber value={displaySummary.balance} showPlus animateOnMount />
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs kinova-money">
+                <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
+                  In <strong className="font-semibold num-hero" style={{ color: 'var(--volt)' }}>+RM{'\u00A0'}{displaySummary.totalIncome.toFixed(0)}</strong>
+                </span>
+                <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
+                  Out <strong className="font-semibold text-[var(--coral)] num-hero">−RM{'\u00A0'}{displaySummary.totalExpense.toFixed(0)}</strong>
+                </span>
+                <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
+                  Invest <strong className="font-semibold text-foreground num-hero">RM{'\u00A0'}{displaySummary.totalInvested.toFixed(0)}</strong>
+                </span>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div>
-            <div
-              className={`text-[44px] sm:text-[56px] leading-none font-bold font-mono tracking-[-0.04em] tabular-nums kinova-money ${
-                displaySummary.balance < 0 ? 'text-[var(--coral)]' : 'text-foreground'
-              }`}
-            >
-              <AnimatedNumber value={displaySummary.balance} showPlus animateOnMount />
-            </div>
-            <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1 text-xs font-mono text-muted-foreground kinova-money">
-              <span>
-                In <strong style={{ color: 'var(--volt)' }}>+RM{'\u00A0'}{displaySummary.totalIncome.toFixed(0)}</strong>
-              </span>
-              <span>
-                Out <strong className="text-[var(--coral)]">−RM{'\u00A0'}{displaySummary.totalExpense.toFixed(0)}</strong>
-              </span>
-              <span>
-                Invest <strong className="text-foreground">RM{'\u00A0'}{displaySummary.totalInvested.toFixed(0)}</strong>
-              </span>
-            </div>
-          </div>
-        )}
+          )}
+        </SpotlightSurface>
       </section>
 
       {/* Filters & Search */}
@@ -506,7 +528,7 @@ export default function TransactionsPage() {
             placeholder="Search merchant, category, notes..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full h-11 rounded-full border border-[var(--hairline)] bg-[var(--card)] py-2 pl-10 pr-10 text-base sm:text-xs font-mono text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--volt)] transition-colors"
+            className="w-full h-11 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] py-2 pl-10 pr-10 text-base sm:text-xs font-sans text-foreground outline-none placeholder:text-muted-foreground focus:border-[var(--volt)] transition-colors"
           />
           {searchQuery && (
             <button

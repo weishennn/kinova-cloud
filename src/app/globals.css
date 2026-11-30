@@ -59,18 +59,21 @@
   --accent-foreground: #1E3A8A;
   --popover: #FFFFFF;
   --popover-foreground: #0A0A0A;
-  --border: rgba(10, 10, 10, 0.1);
-  --hairline: rgba(10, 10, 10, 0.09);
-  --input: rgba(10, 10, 10, 0.14);
+  --border: rgba(10, 10, 12, 0.08);
+  --hairline: rgba(10, 10, 12, 0.075);
+  --surface-elevated: rgba(255, 255, 255, 0.88);
+  --surface-spotlight: rgba(29, 78, 216, 0.065);
+  --surface-shadow: 0 1px 2px rgba(10, 12, 18, 0.04), 0 10px 28px -12px rgba(10, 12, 18, 0.07);
+  --input: rgba(10, 10, 12, 0.12);
   --ring: #1D4ED8;
   --volt: #1D4ED8;
   --volt-fg: #FFFFFF;
-  --coral: #FF3B30;
+  --coral: #E11D48;
   --amber: #D97706;
-  --radius: 0.875rem;
+  --radius: 1rem;
   --chart-1: #1D4ED8;
   --chart-2: #D97706;
-  --chart-3: #FF3B30;
+  --chart-3: #E11D48;
   --chart-4: #0284C7;
   --chart-5: #666660;
 }
@@ -78,23 +81,26 @@
 .dark {
   --background: #000000;
   --foreground: #FFFFFF;
-  --card: #0D0D0D;
+  --card: #0C0D10;
   --card-foreground: #FFFFFF;
   --primary: #D2FF28;
   --primary-foreground: #000000;
-  --secondary: #161616;
+  --secondary: #15161A;
   --secondary-foreground: #FFFFFF;
   --destructive: #FF453A;
   --destructive-foreground: #FFFFFF;
-  --muted: #161616;
+  --muted: #15161A;
   --muted-foreground: #8E8E93;
   --accent: #1A1F0A;
   --accent-foreground: #D2FF28;
-  --popover: #0D0D0D;
+  --popover: #0C0D10;
   --popover-foreground: #FFFFFF;
-  --border: rgba(255, 255, 255, 0.12);
-  --hairline: rgba(255, 255, 255, 0.11);
-  --input: rgba(255, 255, 255, 0.14);
+  --border: rgba(255, 255, 255, 0.09);
+  --hairline: rgba(255, 255, 255, 0.085);
+  --surface-elevated: rgba(16, 17, 21, 0.88);
+  --surface-spotlight: rgba(210, 255, 40, 0.08);
+  --surface-shadow: 0 2px 16px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --input: rgba(255, 255, 255, 0.13);
   --ring: #D2FF28;
   --volt: #D2FF28;
   --volt-fg: #000000;
@@ -194,8 +200,53 @@ body.modal-open nav[aria-label="Primary mobile navigation"] {
 }
 
 .monolith-btn-primary:disabled {
-  opacity: 0.5;
+  opacity: 0.48;
   cursor: not-allowed;
+}
+
+/* KINOVA KINETIC ATELIER: Satin Glass Cards, Spotlight Depth & Swiss Tabular Numerals */
+.num-hero {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  font-feature-settings: "tnum" 1, "cv02" 1, "cv03" 1, "cv04" 1;
+}
+
+.atelier-card {
+  position: relative;
+  border-radius: 1.5rem;
+  border: 1px solid var(--hairline);
+  background: var(--surface-elevated);
+  box-shadow: var(--surface-shadow);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.atelier-hero-surface {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid var(--hairline);
+  background:
+    radial-gradient(110% 90% at 88% 0%, var(--surface-spotlight) 0%, transparent 58%),
+    var(--surface-elevated);
+  box-shadow: var(--surface-shadow);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.atelier-hairline-edge {
+  mask-image: linear-gradient(to right, transparent, black 10px, black calc(100% - 10px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 10px, black calc(100% - 10px), transparent);
+}
+
+@keyframes kinetic-beacon {
+  0%, 100% { transform: scale(1); opacity: 0.55; }
+  50% { transform: scale(1.85); opacity: 0; }
+}
+
+.animate-kinetic-beacon {
+  animation: kinetic-beacon 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 /* Stealth Privacy Blur Mode (Press & Hold / Tap to peek on mobile) */

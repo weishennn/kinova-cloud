@@ -106,7 +106,7 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
         aria-label="Primary mobile navigation"
         className="lg:hidden fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 px-4 pointer-events-none"
       >
-        <div className="mx-auto max-w-[390px] pointer-events-auto rounded-full border border-[var(--hairline)] bg-[var(--card)]/95 backdrop-blur-2xl shadow-[0_16px_40px_-10px_rgba(0,0,0,0.45)] px-2 py-1.5 flex items-center justify-between">
+        <div className="mx-auto max-w-[390px] pointer-events-auto rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] backdrop-blur-2xl shadow-[0_18px_42px_-12px_rgba(0,0,0,0.35)] px-2 py-1.5 flex items-center justify-between">
           {[
             { href: '/', label: 'Home', icon: Home },
             { href: '/analytics', label: 'Pulse', icon: BarChart2 },
@@ -124,14 +124,15 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
                   active ? 'text-foreground' : 'text-muted-foreground'
                 }`}
               >
-                <Icon className="h-5 w-5" />
-                <span className="text-[9px] font-mono tracking-tight mt-0.5">{item.label}</span>
                 {active && (
                   <motion.span
-                    layoutId="monolith-dock-dot"
-                    className="mt-0.5 h-1 w-1 rounded-full bg-[var(--volt)]"
+                    layoutId="kinova-dock-active"
+                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                    className="absolute inset-x-1.5 inset-y-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] pointer-events-none"
                   />
                 )}
+                <Icon className={`relative z-10 h-[19px] w-[19px] transition-transform ${active ? 'scale-105' : ''}`} />
+                <span className="relative z-10 text-[10px] font-medium tracking-tight mt-0.5">{item.label}</span>
               </Link>
             );
           })}
@@ -145,9 +146,13 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
             onClick={handlePlusClick}
             aria-label="Quick actions (hold to quick record)"
             aria-expanded={sheetOpen}
-            className="mx-1 h-12 w-12 rounded-full bg-[var(--volt)] text-[var(--volt-fg)] flex items-center justify-center shrink-0 active:scale-90 transition-transform cursor-pointer shadow-lg"
+            style={{ boxShadow: '0 8px 24px -6px var(--volt)' }}
+            className="mx-1 h-12 w-12 rounded-full bg-[var(--volt)] text-[var(--volt-fg)] flex items-center justify-center shrink-0 active:scale-90 transition-transform cursor-pointer ring-4 ring-[var(--background)]"
           >
-            <motion.div animate={{ rotate: sheetOpen ? 45 : 0 }} transition={{ duration: 0.16 }}>
+            <motion.div
+              animate={{ rotate: sheetOpen ? 45 : 0 }}
+              transition={{ type: 'spring', stiffness: 440, damping: 28 }}
+            >
               <Plus className="h-6 w-6 stroke-[2.5]" />
             </motion.div>
           </button>
@@ -169,14 +174,15 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
                   active ? 'text-foreground' : 'text-muted-foreground'
                 }`}
               >
-                <Icon className="h-5 w-5" />
-                <span className="text-[9px] font-mono tracking-tight mt-0.5">{item.label}</span>
                 {active && (
                   <motion.span
-                    layoutId="monolith-dock-dot"
-                    className="mt-0.5 h-1 w-1 rounded-full bg-[var(--volt)]"
+                    layoutId="kinova-dock-active"
+                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                    className="absolute inset-x-1.5 inset-y-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] pointer-events-none"
                   />
                 )}
+                <Icon className={`relative z-10 h-[19px] w-[19px] transition-transform ${active ? 'scale-105' : ''}`} />
+                <span className="relative z-10 text-[10px] font-medium tracking-tight mt-0.5">{item.label}</span>
               </Link>
             );
           })}

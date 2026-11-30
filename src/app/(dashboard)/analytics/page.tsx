@@ -12,6 +12,11 @@ import { MonthRibbon } from '@/components/monolith/month-ribbon';
 import { ProportionalBar } from '@/components/monolith/proportional-bar';
 import { InspectorDrawer } from '@/components/monolith/inspector-drawer';
 import { ThemeChartTooltip } from '@/components/monolith/theme-chart-tooltip';
+import {
+  SegmentedPillTabs,
+  SpotlightSurface,
+  KineticProgressTrack,
+} from '@/components/monolith/kinetic-primitives';
 import { CATEGORY_COLORS } from '@/lib/design-tokens';
 import { getAmountInBaseCurrency } from '@/lib/currency';
 import { parseLocalDate } from '@/lib/date-helper';
@@ -197,107 +202,106 @@ export default function AnalyticsPage() {
       />
 
       {/* ZERO-CARD FULL-BLEED EDITORIAL HERO */}
-      <section className="px-4 sm:px-0 pt-5 pb-6 border-b border-[var(--hairline)] space-y-5">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-            OUTFLOW · {formatPeriodDisplay(selectedMonth)}
-          </span>
-          <span
-            className="text-[11px] font-mono font-bold uppercase tracking-wider"
-            style={{ color: netSaved >= 0 ? 'var(--volt)' : 'var(--coral)' }}
-          >
-            {scopedIncome > 0
-              ? netSaved >= 0
-                ? `${savingsRate.toFixed(0)}% SAVED`
-                : 'DEFICIT'
-              : `${stats.count} ENTRIES`}
-          </span>
-        </div>
-
-        {isLoading && transactions.length === 0 ? (
-          <div className="h-14 w-56 rounded-2xl bg-[var(--hairline)] animate-pulse" />
-        ) : (
-          <div className="text-[48px] sm:text-[64px] leading-none font-bold font-mono tracking-[-0.04em] tabular-nums text-foreground kinova-money">
-            <AnimatedNumber value={totalExpense} animateOnMount />
+      {/* KINETIC OUTFLOW SPOTLIGHT HERO */}
+      <section className="px-4 sm:px-0 pt-2 pb-5">
+        <SpotlightSurface className="p-5 sm:p-7 space-y-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-muted-foreground">
+              Outflow · {formatPeriodDisplay(selectedMonth)}
+            </span>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+              style={{
+                backgroundColor: netSaved >= 0 ? 'var(--surface-spotlight)' : 'rgba(225,29,72,0.12)',
+                color: netSaved >= 0 ? 'var(--volt)' : 'var(--coral)',
+              }}
+            >
+              {scopedIncome > 0
+                ? netSaved >= 0
+                  ? `${savingsRate.toFixed(0)}% Saved`
+                  : 'Deficit'
+                : `${stats.count} Entries`}
+            </span>
           </div>
-        )}
 
-        {/* Compact Telemetry Strip */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs font-mono text-muted-foreground kinova-money">
-          <span>Avg/day RM{'\u00A0'}{stats.avgDaily.toFixed(0)}</span>
-          <span>Peak RM{'\u00A0'}{stats.maxExpense.amount.toFixed(0)} ({stats.maxExpense.label})</span>
-        </div>
+          {isLoading && transactions.length === 0 ? (
+            <div className="h-14 w-56 rounded-2xl bg-black/[0.06] dark:bg-white/[0.08] animate-pulse" />
+          ) : (
+            <div className="text-[40px] sm:text-[58px] leading-[1.02] font-bold num-hero text-foreground kinova-money">
+              <AnimatedNumber value={totalExpense} animateOnMount />
+            </div>
+          )}
 
-        {/* Chart Mode Pills */}
-        <div className="flex items-center gap-1.5 pt-1">
-          {(
-            [
+          {/* Compact Telemetry Strip */}
+          <div className="flex flex-wrap items-center gap-2 text-xs kinova-money">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
+              Avg/day <strong className="font-semibold text-foreground num-hero">RM{'\u00A0'}{stats.avgDaily.toFixed(0)}</strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
+              Peak <strong className="font-semibold text-foreground num-hero">RM{'\u00A0'}{stats.maxExpense.amount.toFixed(0)}</strong> ({stats.maxExpense.label})
+            </span>
+          </div>
+
+          {/* Chart Mode Segmented Pills */}
+          <SegmentedPillTabs
+            layoutId="monolith-analytics-mode"
+            value={chartMode}
+            onChange={setChartMode}
+            ariaLabel="Chart mode"
+            items={[
               { id: 'velocity', label: 'Velocity' },
               { id: 'weekday', label: 'Weekdays' },
               { id: 'monthly', label: '12M Trend' },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setChartMode(tab.id)}
-              className={`px-3 py-1 rounded-full text-[11px] font-mono font-semibold cursor-pointer transition-colors ${
-                chartMode === tab.id
-                  ? 'bg-[var(--volt)] text-[var(--volt-fg)]'
-                  : 'border border-[var(--hairline)] text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+            ]}
+          />
 
-        {/* Full-Bleed Chart */}
-        {activeChartSeries.length > 0 && (
-          <div className="h-[160px] w-full pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              {chartMode === 'velocity' ? (
-                <AreaChart data={velocityData} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="monolithVoltFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--volt)" stopOpacity={0.35} />
-                      <stop offset="100%" stopColor="var(--volt)" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis dataKey="name" hide />
-                  <Tooltip content={<ThemeChartTooltip />} />
-                  <Area
-                    type="monotone"
-                    dataKey="value"
-                    stroke="var(--volt)"
-                    strokeWidth={2.5}
-                    fill="url(#monolithVoltFill)"
-                  />
-                </AreaChart>
-              ) : (
-                <BarChart data={activeChartSeries} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
-                  <XAxis
-                    dataKey="name"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
-                  />
-                  <Tooltip content={<ThemeChartTooltip />} cursor={{ fill: 'var(--hairline)' }} />
-                  <Bar dataKey="value" fill="var(--volt)" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              )}
-            </ResponsiveContainer>
-          </div>
-        )}
+          {/* Interactive Chart */}
+          {activeChartSeries.length > 0 && (
+            <div className="h-[168px] w-full pt-1">
+              <ResponsiveContainer width="100%" height="100%">
+                {chartMode === 'velocity' ? (
+                  <AreaChart data={velocityData} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="monolithVoltFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="var(--volt)" stopOpacity={0.32} />
+                        <stop offset="100%" stopColor="var(--volt)" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <XAxis dataKey="name" hide />
+                    <Tooltip content={<ThemeChartTooltip />} />
+                    <Area
+                      type="monotone"
+                      dataKey="value"
+                      stroke="var(--volt)"
+                      strokeWidth={2.5}
+                      fill="url(#monolithVoltFill)"
+                    />
+                  </AreaChart>
+                ) : (
+                  <BarChart data={activeChartSeries} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
+                    <XAxis
+                      dataKey="name"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 10, fill: 'var(--muted-foreground)' }}
+                    />
+                    <Tooltip content={<ThemeChartTooltip />} cursor={{ fill: 'var(--hairline)' }} />
+                    <Bar dataKey="value" fill="var(--volt)" radius={[7, 7, 2, 2]} />
+                  </BarChart>
+                )}
+              </ResponsiveContainer>
+            </div>
+          )}
+        </SpotlightSurface>
       </section>
 
       {/* INTERACTIVE PROPORTIONAL SPECTRUM */}
-      <section className="px-4 sm:px-0 py-6 border-b border-[var(--hairline)] space-y-4">
+      <section className="px-4 sm:px-0 py-5 border-b border-[var(--hairline)] space-y-3.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+          <h2 className="text-xs font-semibold text-muted-foreground">
             Category Spectrum
           </h2>
-          <span className="text-[11px] text-muted-foreground">Tap any block</span>
+          <span className="text-xs text-muted-foreground">Tap any block</span>
         </div>
         <ProportionalBar
           segments={breakdown}
@@ -313,32 +317,46 @@ export default function AnalyticsPage() {
             No expenses recorded for this period.
           </p>
         ) : (
-          breakdown.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setInspectedCat(item.id)}
-              className="w-full text-left px-4 sm:px-0 py-4 flex items-center justify-between gap-3 active:bg-foreground/[0.04] cursor-pointer"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                <span className="text-sm font-semibold text-foreground truncate">{item.label}</span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 font-mono">
-                <span className="text-sm font-bold text-foreground kinova-money">
-                  RM{'\u00A0'}{item.value.toFixed(0)}
-                </span>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </button>
-          ))
+          breakdown.map((item) => {
+            const pct = totalExpense > 0 ? (item.value / totalExpense) * 100 : 0;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setInspectedCat(item.id)}
+                className="w-full text-left px-4 sm:px-1 py-4 flex items-center justify-between gap-4 active:scale-[0.99] active:bg-foreground/[0.03] transition-all cursor-pointer"
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: item.color, boxShadow: `0 0 8px ${item.color}55` }}
+                    />
+                    <span className="text-sm font-semibold text-foreground truncate">{item.label}</span>
+                    <span className="text-[11px] font-medium text-muted-foreground num-hero shrink-0">
+                      {pct.toFixed(0)}%
+                    </span>
+                  </div>
+                  <div className="max-w-[240px]">
+                    <KineticProgressTrack percent={pct} customColor={item.color} heightClass="h-1.5" />
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-sm font-semibold num-hero text-foreground kinova-money">
+                    RM{'\u00A0'}{item.value.toFixed(0)}
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                </div>
+              </button>
+            );
+          })
         )}
       </section>
 
       {/* MONTHLY SAVINGS LEDGER */}
       <section className="pt-6">
         <div className="px-4 sm:px-0 pb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-mono uppercase tracking-widest text-muted-foreground">
+          <h2 className="text-xs font-semibold text-muted-foreground">
             Monthly Net Savings
           </h2>
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
@@ -347,10 +365,10 @@ export default function AnalyticsPage() {
                 key={yr}
                 type="button"
                 onClick={() => setSavingsYearFilter(yr)}
-                className={`px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold cursor-pointer ${
+                className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer active:scale-95 transition-all ${
                   savingsYearFilter === yr
                     ? 'bg-[var(--volt)] text-[var(--volt-fg)]'
-                    : 'border border-[var(--hairline)] text-muted-foreground'
+                    : 'border border-[var(--hairline)] bg-[var(--surface-elevated)] text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {yr === 'all' ? 'All' : yr}
@@ -368,16 +386,16 @@ export default function AnalyticsPage() {
                 setSelectedMonth(m.key);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="w-full text-left px-4 sm:px-0 py-4 flex items-center justify-between gap-3 active:bg-foreground/[0.04] cursor-pointer"
+              className="w-full text-left px-4 sm:px-1 py-4 flex items-center justify-between gap-3 active:scale-[0.99] active:bg-foreground/[0.03] transition-all cursor-pointer"
             >
               <div>
                 <p className="text-sm font-semibold text-foreground">{formatPeriodDisplay(m.key)}</p>
-                <p className="text-[11px] font-mono text-muted-foreground kinova-money">
+                <p className="text-xs text-muted-foreground kinova-money">
                   In RM{'\u00A0'}{m.income.toFixed(0)} · Out RM{'\u00A0'}{m.expense.toFixed(0)}
                 </p>
               </div>
               <span
-                className="text-sm font-mono font-bold tabular-nums kinova-money"
+                className="text-sm font-semibold num-hero kinova-money"
                 style={{ color: m.saved >= 0 ? 'var(--volt)' : 'var(--coral)' }}
               >
                 {m.saved >= 0 ? '+' : '−'}RM{'\u00A0'}{Math.abs(m.saved).toFixed(0)}

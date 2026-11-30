@@ -23,6 +23,13 @@ import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { AnimatedNumber } from '@/components/shared/animated-number';
 import { MonthRibbon } from '@/components/monolith/month-ribbon';
 import { InspectorDrawer } from '@/components/monolith/inspector-drawer';
+import {
+  SegmentedPillTabs,
+  SpotlightSurface,
+  KineticProgressTrack,
+  RadialGauge,
+} from '@/components/monolith/kinetic-primitives';
+import { CATEGORY_COLORS } from '@/lib/design-tokens';
 import { getAmountInBaseCurrency } from '@/lib/currency';
 import { getLocalDateString } from '@/lib/date-helper';
 import { buildPeriodCatalog, formatPeriodDisplay } from '@/lib/period-helper';
@@ -378,173 +385,218 @@ export default function BudgetPage() {
         transactions={transactions}
       />
 
-      {/* ZERO-CARD FULL-BLEED TYPOGRAPHIC HERO */}
-      <section className="px-4 sm:px-0 pt-5 pb-6 border-b border-[var(--hairline)] space-y-5">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
-            SAFE DAILY RUNWAY · {dailyInfo.isAllTime ? 'ALL' : `${dailyInfo.daysRemaining}D LEFT`}
-          </span>
-          {!isEditingBudget ? (
-            <button
-              type="button"
-              onClick={() => setIsEditingBudget(true)}
-              className="text-xs font-mono font-semibold text-foreground underline underline-offset-4 cursor-pointer kinova-money"
-            >
-              Cap RM{'\u00A0'}{effectiveBudget.toLocaleString()}
-            </button>
-          ) : (
-            <form onSubmit={handleSaveBudget} className="flex items-center gap-1.5">
-              <input
-                type="number"
-                value={budgetValue}
-                onChange={(e) => setBudgetValue(e.target.value)}
-                autoFocus
-                className="w-24 rounded-full border border-[var(--hairline)] bg-[var(--card)] px-3 py-1 text-xs font-mono text-foreground outline-none"
-              />
-              <button
-                type="submit"
-                aria-label="Save monthly limit"
-                className="h-7 w-7 rounded-full bg-[var(--volt)] text-[var(--volt-fg)] flex items-center justify-center cursor-pointer"
-              >
-                <Check className="h-3.5 w-3.5" />
-              </button>
+      {/* KINETIC RUNWAY SPOTLIGHT HERO */}
+      <section className="px-4 sm:px-0 pt-2 pb-5">
+        <SpotlightSurface className="p-5 sm:p-7 space-y-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs font-medium text-muted-foreground whitespace-nowrap">Safe Daily</span>
+              <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2.5 py-0.5 text-[11px] font-semibold text-foreground whitespace-nowrap shrink-0">
+                {dailyInfo.isAllTime ? 'All' : `${dailyInfo.daysRemaining}d left`}
+              </span>
+            </div>
+            {!isEditingBudget ? (
               <button
                 type="button"
-                aria-label="Cancel edit"
-                onClick={() => setIsEditingBudget(false)}
-                className="h-7 w-7 rounded-full border border-[var(--hairline)] flex items-center justify-center cursor-pointer"
+                onClick={() => setIsEditingBudget(true)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] px-3 py-1 text-xs font-semibold text-foreground hover:border-foreground/25 whitespace-nowrap shrink-0 cursor-pointer active:scale-95 transition-all kinova-money"
               >
-                <X className="h-3.5 w-3.5" />
+                <SlidersHorizontal className="h-3 w-3 opacity-70" />
+                <span>Cap RM{'\u00A0'}{effectiveBudget.toLocaleString()}</span>
               </button>
-            </form>
-          )}
-        </div>
+            ) : (
+              <form onSubmit={handleSaveBudget} className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  value={budgetValue}
+                  onChange={(e) => setBudgetValue(e.target.value)}
+                  autoFocus
+                  className="w-24 rounded-full border border-[var(--hairline)] bg-[var(--card)] px-3 py-1 text-xs font-semibold num-hero text-foreground outline-none"
+                />
+                <button
+                  type="submit"
+                  aria-label="Save monthly limit"
+                  className="h-7 w-7 rounded-full bg-[var(--volt)] text-[var(--volt-fg)] flex items-center justify-center cursor-pointer"
+                >
+                  <Check className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Cancel edit"
+                  onClick={() => setIsEditingBudget(false)}
+                  className="h-7 w-7 rounded-full border border-[var(--hairline)] flex items-center justify-center cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </form>
+            )}
+          </div>
 
-        <div>
-          {isLoading && transactions.length === 0 ? (
-            <div className="h-14 w-56 rounded-2xl bg-[var(--hairline)] animate-pulse" />
-          ) : (
-            <div
-              className={`text-[48px] sm:text-[64px] leading-none font-bold font-mono tracking-[-0.04em] tabular-nums kinova-money ${
-                dailyInfo.isOverBudget ? 'text-[var(--coral)]' : 'text-foreground'
-              }`}
-            >
-              {dailyInfo.isAllTime ? (
-                <span>RM{'\u00A0'}{dailyInfo.remainingBudget.toFixed(0)}</span>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              {isLoading && transactions.length === 0 ? (
+                <div className="h-12 w-48 rounded-2xl bg-black/[0.06] dark:bg-white/[0.08] animate-pulse" />
               ) : (
-                <AnimatedNumber value={dailyInfo.dailyAllowance} animateOnMount />
+                <div
+                  className={`text-[30px] xs:text-[34px] sm:text-[54px] leading-[1.05] font-bold num-hero truncate kinova-money ${
+                    dailyInfo.isOverBudget ? 'text-[var(--coral)]' : 'text-foreground'
+                  }`}
+                >
+                  {dailyInfo.isAllTime ? (
+                    <AnimatedNumber value={dailyInfo.remainingBudget} decimals={0} animateOnMount />
+                  ) : (
+                    <AnimatedNumber value={dailyInfo.dailyAllowance} animateOnMount />
+                  )}
+                </div>
               )}
+              <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-muted-foreground kinova-money">
+                <span>
+                  Spent <strong className="font-semibold text-foreground num-hero">RM{'\u00A0'}{totalSpent.toLocaleString('en-MY', { maximumFractionDigits: 0 })}</strong>
+                </span>
+                {heroUnpaidReserve > 0 && (
+                  <span>
+                    Reserved <strong className="font-semibold text-[var(--amber)] num-hero">RM{'\u00A0'}{heroUnpaidReserve.toFixed(0)}</strong>
+                  </span>
+                )}
+                <span>
+                  Free <strong className="font-semibold text-foreground num-hero">RM{'\u00A0'}{(heroUnpaidReserve > 0 ? dailyInfo.safeRemainingBudget : dailyInfo.remainingBudget).toFixed(0)}</strong>
+                </span>
+              </div>
             </div>
-          )}
-          <p className="mt-2 text-xs text-muted-foreground font-mono kinova-money">
-            Spent RM{'\u00A0'}{totalSpent.toLocaleString('en-MY', { maximumFractionDigits: 0 })}
-            {heroUnpaidReserve > 0 ? ` · Reserved RM\u00A0${heroUnpaidReserve.toFixed(0)}` : ''}
-            {' '}· Free RM{'\u00A0'}{(heroUnpaidReserve > 0 ? dailyInfo.safeRemainingBudget : dailyInfo.remainingBudget).toFixed(0)}
-          </p>
-        </div>
 
-        {/* 3-Segment Runway Bar (Spent / Reserved Bills / Free) */}
-        <div className="h-2.5 w-full rounded-full bg-[var(--hairline)] overflow-hidden flex">
-          <div
-            className="h-full transition-all duration-700"
-            style={{
-              width: `${spentPct}%`,
-              backgroundColor: dailyInfo.isOverBudget ? 'var(--coral)' : 'var(--volt)',
-            }}
-          />
-          {heroUnpaidReserve > 0 && (
-            <div
-              className="h-full transition-all duration-700"
-              style={{ width: `${reservePct}%`, backgroundColor: 'var(--amber)' }}
+            <RadialGauge
+              size={60}
+              strokeWidth={5.5}
+              percent={Math.max(0, 100 - spentPct - reservePct)}
+              color={dailyInfo.isOverBudget ? 'var(--coral)' : 'var(--volt)'}
+              centerLabel={
+                <span className="text-[11px] font-bold num-hero text-foreground">
+                  {Math.max(0, Math.round(100 - spentPct))}%
+                </span>
+              }
             />
-          )}
-        </div>
+          </div>
 
-        {tripQuarantinedSpent > 0 && (
-          <Link
-            href="/trips"
-            className="inline-flex items-center gap-1.5 text-[11px] font-mono text-muted-foreground hover:text-foreground kinova-money"
-          >
-            <Plane className="h-3.5 w-3.5" />
-            <span>RM{'\u00A0'}{tripQuarantinedSpent.toFixed(0)} quarantined in Trip Envelopes</span>
-          </Link>
-        )}
+          {/* 3-Segment Runway Bar (Spent / Reserved Bills / Free) */}
+          <div className="h-2.5 w-full rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden flex gap-[2px]">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${spentPct}%` }}
+              transition={{ type: 'spring', stiffness: 150, damping: 24 }}
+              className="h-full rounded-full"
+              style={{
+                backgroundColor: dailyInfo.isOverBudget ? 'var(--coral)' : 'var(--volt)',
+              }}
+            />
+            {heroUnpaidReserve > 0 && (
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${reservePct}%` }}
+                transition={{ type: 'spring', stiffness: 150, damping: 24, delay: 0.08 }}
+                className="h-full rounded-full"
+                style={{ backgroundColor: 'var(--amber)' }}
+              />
+            )}
+          </div>
+
+          {tripQuarantinedSpent > 0 && (
+            <Link
+              href="/trips"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground kinova-money"
+            >
+              <Plane className="h-3.5 w-3.5" />
+              <span>RM{'\u00A0'}{tripQuarantinedSpent.toFixed(0)} quarantined in Trip Envelopes</span>
+            </Link>
+          )}
+        </SpotlightSurface>
       </section>
 
       {/* HORIZONTAL THUMB-SWIPE TELEMETRY DECK */}
-      <section className="py-5 border-b border-[var(--hairline)]">
-        <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-0">
+      <section className="pb-5 border-b border-[var(--hairline)]">
+        <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-0 py-0.5">
           {/* Card 1: Food Daily Pace */}
           <button
             type="button"
             onClick={() => setInspectedCategory('Food & Dining')}
-            className="snap-start shrink-0 w-[78vw] sm:w-[280px] text-left rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-3 active:scale-[0.98] transition-transform cursor-pointer"
+            className="snap-start shrink-0 w-[80vw] sm:w-[290px] text-left atelier-card p-5 space-y-3 active:scale-[0.98] transition-transform cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Food & Dining</span>
-              <span>{foodRow ? `${foodRow.spentPercent.toFixed(0)}%` : '0%'}</span>
+              <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold num-hero">
+                {foodRow ? `${foodRow.spentPercent.toFixed(0)}%` : '0%'}
+              </span>
             </div>
-            <div className="text-3xl font-bold font-mono tabular-nums tracking-tight text-foreground kinova-money">
+            <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
               RM{'\u00A0'}{(foodRow?.dailyAllowance || 0).toFixed(2)}
-              <span className="text-xs font-normal text-muted-foreground">/d</span>
+              <span className="text-xs font-medium text-muted-foreground">/day</span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-[var(--hairline)] overflow-hidden">
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${Math.min(100, foodRow?.spentPercent || 0)}%`,
-                  backgroundColor: foodRow?.isOverCap ? 'var(--coral)' : 'var(--volt)',
-                }}
-              />
-            </div>
+            <KineticProgressTrack
+              percent={foodRow?.spentPercent || 0}
+              tone={foodRow?.isOverCap ? 'coral' : 'volt'}
+              heightClass="h-1.5"
+            />
           </button>
 
           {/* Card 2: Month-End Savings Forecast */}
           <button
             type="button"
             onClick={() => setSection('whatif')}
-            className="snap-start shrink-0 w-[78vw] sm:w-[280px] text-left rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-3 active:scale-[0.98] transition-transform cursor-pointer"
+            className="snap-start shrink-0 w-[80vw] sm:w-[290px] text-left atelier-card p-5 space-y-2.5 active:scale-[0.98] transition-transform cursor-pointer"
           >
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
               <span>Month-End Save</span>
-              <span>{savingsPrediction.predictedSavingsPct}%</span>
+              <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold num-hero">
+                {savingsPrediction.predictedSavingsPct}%
+              </span>
             </div>
-            <div className="text-3xl font-bold font-mono tabular-nums tracking-tight text-foreground kinova-money">
+            <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
               RM{'\u00A0'}{savingsPrediction.predictedSavingsAmount.toLocaleString()}
             </div>
-            <p className="text-[11px] text-muted-foreground truncate kinova-money">
+            <p className="text-xs text-muted-foreground truncate kinova-money">
               Goal RM{'\u00A0'}{savingsPrediction.targetSavingsAmount.toLocaleString()} · Tap to simulate
             </p>
           </button>
 
           {/* Card 3: Payday Shield */}
-          <div className="snap-start shrink-0 w-[78vw] sm:w-[280px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-3">
-            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
-              <span>Payday Shield</span>
-              <span>Day {paydayInfo.paydayDay}</span>
+          <div className="snap-start shrink-0 w-[80vw] sm:w-[290px] atelier-card p-5 flex items-center justify-between gap-3">
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <span>Payday Shield</span>
+                <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold">
+                  Day {paydayInfo.paydayDay}
+                </span>
+              </div>
+              <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
+                {paydayInfo.savingsProgressPct}%
+              </div>
+              <p className="text-xs text-muted-foreground truncate kinova-money">
+                Saved RM{'\u00A0'}{paydayInfo.actualSavedThisMonth.toLocaleString()}
+              </p>
             </div>
-            <div className="text-3xl font-bold font-mono tabular-nums tracking-tight text-foreground kinova-money">
-              {paydayInfo.savingsProgressPct}%
-            </div>
-            <p className="text-[11px] text-muted-foreground truncate kinova-money">
-              Saved RM{'\u00A0'}{paydayInfo.actualSavedThisMonth.toLocaleString()} this month
-            </p>
+            <RadialGauge
+              size={52}
+              strokeWidth={5}
+              percent={paydayInfo.savingsProgressPct}
+              color="var(--volt)"
+            />
           </div>
 
           {/* Card 4: Trip Envelopes (when present) */}
           {tripEnvelopes.length > 0 && (
             <Link
               href="/trips"
-              className="snap-start shrink-0 w-[78vw] sm:w-[280px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-3 active:scale-[0.98] transition-transform"
+              className="snap-start shrink-0 w-[80vw] sm:w-[290px] atelier-card p-5 space-y-2.5 active:scale-[0.98] transition-transform"
             >
-              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                 <span>Trip Envelopes</span>
-                <span>{tripEnvelopes.length} Active</span>
+                <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold">
+                  {tripEnvelopes.length} Active
+                </span>
               </div>
-              <div className="text-3xl font-bold font-mono tabular-nums tracking-tight text-foreground kinova-money">
+              <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
                 RM{'\u00A0'}{tripQuarantinedSpent.toFixed(0)}
               </div>
-              <p className="text-[11px] text-muted-foreground truncate">
+              <p className="text-xs text-muted-foreground truncate">
                 {tripEnvelopes[0]?.tripTag} · Tap for trips
               </p>
             </Link>
@@ -556,7 +608,7 @@ export default function BudgetPage() {
       {(paydayInfo.envelopePlan?.shouldPrompt || isCapsSumExceeded || topRebalanceSuggestion) && (
         <div className="px-4 sm:px-0 py-4 border-b border-[var(--hairline)] space-y-2.5">
           {paydayInfo.envelopePlan?.shouldPrompt && (
-            <div className="flex items-center justify-between gap-3">
+            <div className="atelier-card p-3.5 flex items-center justify-between gap-3">
               <p className="text-xs text-foreground">{paydayInfo.envelopePlan.headline}</p>
               <button
                 type="button"
@@ -568,15 +620,15 @@ export default function BudgetPage() {
             </div>
           )}
           {isCapsSumExceeded && (
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-xs text-[var(--coral)] font-medium kinova-money">
+            <div className="atelier-card p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <p className="text-xs text-[var(--coral)] font-semibold kinova-money">
                 Caps exceed pool by RM{'\u00A0'}{(configuredCapsSum - maxLivingBudget).toLocaleString()}
               </p>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleSyncMonthlyBudgetToCapsSum}
-                  className="min-h-[34px] px-3 rounded-full border border-[var(--hairline)] text-xs font-semibold cursor-pointer"
+                  className="min-h-[34px] px-3 rounded-full border border-[var(--hairline)] text-xs font-semibold cursor-pointer active:scale-95 transition-transform"
                 >
                   Sync Limit
                 </button>
@@ -593,7 +645,7 @@ export default function BudgetPage() {
                     saveCategoryCaps(fitted);
                     toast.success('Caps auto-fitted.');
                   }}
-                  className="min-h-[34px] px-3.5 rounded-full bg-[var(--coral)] text-white text-xs font-bold cursor-pointer"
+                  className="min-h-[34px] px-3.5 rounded-full bg-[var(--coral)] text-white text-xs font-semibold cursor-pointer active:scale-95 transition-transform"
                 >
                   Auto-Fit
                 </button>
@@ -601,7 +653,7 @@ export default function BudgetPage() {
             </div>
           )}
           {topRebalanceSuggestion && (
-            <div className="flex items-center justify-between gap-3">
+            <div className="atelier-card p-3.5 flex items-center justify-between gap-3">
               <p className="text-xs text-foreground">{topRebalanceSuggestion.summaryText}</p>
               <button
                 type="button"
@@ -619,43 +671,25 @@ export default function BudgetPage() {
         </div>
       )}
 
-      {/* Minimalist Text-Underline Section Switcher */}
-      <div className="px-4 sm:px-0 flex items-center justify-between border-b border-[var(--hairline)]">
-        <div className="flex items-center gap-6">
-          {(
-            [
-              { id: 'envelopes', label: 'Envelopes' },
-              { id: 'whatif', label: 'What-If' },
-              { id: 'bills', label: 'Bills & Debt' },
-            ] as const
-          ).map((tab) => {
-            const active = section === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSection(tab.id)}
-                className={`relative py-4 text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors ${
-                  active ? 'text-foreground' : 'text-muted-foreground'
-                }`}
-              >
-                {tab.label}
-                {active && (
-                  <motion.div
-                    layoutId="monolith-budget-tab"
-                    className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--volt)]"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+      {/* Spring-Animated Segmented Tabs + AI Tune Action */}
+      <div className="px-4 sm:px-0 py-3.5 flex items-center justify-between gap-2 border-b border-[var(--hairline)]">
+        <SegmentedPillTabs
+          layoutId="monolith-budget-tab"
+          value={section}
+          onChange={setSection}
+          ariaLabel="Budget sections"
+          items={[
+            { id: 'envelopes', label: 'Envelopes' },
+            { id: 'whatif', label: 'What-If' },
+            { id: 'bills', label: 'Bills' },
+          ]}
+        />
 
         {section === 'envelopes' && (
           <button
             type="button"
             onClick={() => setIsAutoTuneOpen(true)}
-            className="inline-flex items-center gap-1 text-xs font-mono font-bold text-foreground cursor-pointer"
+            className="inline-flex items-center gap-1.5 shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-semibold text-foreground active:scale-95 transition-transform cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
             <span>AI Tune</span>
@@ -668,37 +702,45 @@ export default function BudgetPage() {
         {section === 'envelopes' && (
           <motion.div
             key="sec-env"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
             className="divide-y divide-[var(--hairline)]"
           >
             {budgetCategoryRows.map((row) => {
               const isLocked = Boolean(row.isLocked || lockedCategories[row.category]);
+              const catColor =
+                CATEGORY_COLORS[row.category as keyof typeof CATEGORY_COLORS] || 'var(--volt)';
               return (
                 <button
                   key={row.category}
                   type="button"
                   onClick={() => setInspectedCategory(row.category)}
-                  className="w-full text-left px-4 sm:px-0 py-4 flex items-center justify-between gap-4 active:bg-foreground/[0.04] transition-colors cursor-pointer touch-manipulation"
+                  className="w-full text-left px-4 sm:px-1 py-4 flex items-center justify-between gap-4 active:scale-[0.99] active:bg-foreground/[0.03] transition-all cursor-pointer touch-manipulation"
                 >
                   <div className="min-w-0 flex-1 space-y-2">
                     <div className="flex items-center gap-2">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: row.isOverCap ? 'var(--coral)' : catColor,
+                          boxShadow: `0 0 8px ${(row.isOverCap ? 'var(--coral)' : catColor)}55`,
+                        }}
+                      />
                       <span className="text-sm font-semibold text-foreground truncate">{row.category}</span>
                       {isLocked && <Lock className="h-3 w-3 text-muted-foreground shrink-0" />}
                       {row.unpaidBillReserve > 0 && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--amber)]/15 text-[var(--amber)] shrink-0 kinova-money">
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[var(--amber)]/15 text-[var(--amber)] shrink-0 kinova-money">
                           RM{'\u00A0'}{row.unpaidBillReserve.toFixed(0)} due
                         </span>
                       )}
                     </div>
-                    <div className="h-1 w-full max-w-[220px] rounded-full bg-[var(--hairline)] overflow-hidden">
-                      <div
-                        className="h-full rounded-full"
-                        style={{
-                          width: `${Math.min(100, row.spentPercent)}%`,
-                          backgroundColor: row.isOverCap ? 'var(--coral)' : 'var(--volt)',
-                        }}
+                    <div className="max-w-[240px]">
+                      <KineticProgressTrack
+                        percent={row.spentPercent}
+                        customColor={row.isOverCap ? 'var(--coral)' : catColor}
+                        heightClass="h-1.5"
                       />
                     </div>
                   </div>
@@ -706,13 +748,13 @@ export default function BudgetPage() {
                   <div className="text-right shrink-0 flex items-center gap-2">
                     <div>
                       <div
-                        className={`text-sm font-mono font-bold tabular-nums kinova-money ${
+                        className={`text-sm font-semibold num-hero kinova-money ${
                           row.isOverCap ? 'text-[var(--coral)]' : 'text-foreground'
                         }`}
                       >
                         RM{'\u00A0'}{row.spent.toFixed(0)}
                       </div>
-                      <div className="text-[11px] font-mono text-muted-foreground kinova-money">
+                      <div className="text-xs text-muted-foreground num-hero kinova-money">
                         of {row.cap.toFixed(0)}
                       </div>
                     </div>
@@ -727,18 +769,19 @@ export default function BudgetPage() {
         {section === 'whatif' && (
           <motion.div
             key="sec-sim"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="px-4 sm:px-0 py-6 space-y-8"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.18 }}
+            className="px-4 sm:px-0 py-6 space-y-5"
           >
-            <div className="space-y-6">
+            <div className="atelier-card p-5 space-y-6">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Trim Daily Spend
                   </span>
-                  <span className="text-lg font-mono font-bold text-foreground kinova-money">
+                  <span className="text-lg font-bold num-hero text-foreground kinova-money">
                     −RM{'\u00A0'}{simDailyTrim}/day
                   </span>
                 </div>
@@ -755,10 +798,10 @@ export default function BudgetPage() {
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono uppercase tracking-wider text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground">
                     Annual Yield
                   </span>
-                  <span className="text-lg font-mono font-bold text-foreground">
+                  <span className="text-lg font-bold num-hero text-foreground">
                     {simYield}% APY
                   </span>
                 </div>
@@ -774,19 +817,19 @@ export default function BudgetPage() {
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[var(--hairline)] space-y-2">
-              <span className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground">
+            <SpotlightSurface className="p-5 sm:p-6 space-y-2">
+              <span className="text-xs font-medium text-muted-foreground">
                 5-Year Compounded Wealth
               </span>
-              <div className="text-5xl font-bold font-mono tracking-[-0.04em] text-foreground kinova-money">
-                RM{'\u00A0'}{Math.round(simProjection.fv5y).toLocaleString()}
+              <div className="text-4xl sm:text-5xl font-bold num-hero text-foreground kinova-money">
+                <AnimatedNumber value={Math.round(simProjection.fv5y)} decimals={0} />
               </div>
               {simProjection.delta5y > 0 && (
-                <p className="text-xs font-mono font-bold kinova-money" style={{ color: 'var(--volt)' }}>
+                <p className="text-xs font-semibold kinova-money" style={{ color: 'var(--volt)' }}>
                   +RM{'\u00A0'}{Math.round(simProjection.delta5y).toLocaleString()} extra wealth unlocked
                 </p>
               )}
-            </div>
+            </SpotlightSurface>
           </motion.div>
         )}
 

@@ -1646,7 +1646,7 @@ export function SmartQuickInput() {
           inputRef.current?.focus();
         }}
       />
-      <div className="relative rounded-[20px] border border-black/[0.08] dark:border-white/[0.08] bg-card p-2.5 sm:p-3 shadow-[0_2px_10px_rgba(17,20,24,0.04)] space-y-2 transition-colors focus-within:border-emerald-600/50 dark:focus-within:border-emerald-400/50">
+      <div className="atelier-card p-2.5 sm:p-3 space-y-2 transition-all focus-within:border-[var(--volt)]/50">
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -1669,11 +1669,11 @@ export function SmartQuickInput() {
               disabled={!input.trim() || isAssistantThinking || isSubmitting}
               title={input.trim() ? "Ask Kinova to interpret / think (Ctrl+Enter)" : "Kinova Assistant"}
               aria-label="Ask Kinova Assistant"
-              className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg hover:bg-emerald-500/10 text-muted-foreground hover:text-emerald-700 dark:hover:text-emerald-400 transition-all cursor-pointer disabled:cursor-default disabled:hover:bg-transparent disabled:opacity-40"
+              className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-muted-foreground hover:text-foreground transition-all cursor-pointer disabled:cursor-default disabled:opacity-40"
             >
               <Sparkles className={`h-4 w-4 shrink-0 transition-colors ${
-                isAssistantThinking || isAiParsing ? 'text-emerald-600 dark:text-emerald-400 animate-spin' : isAiEnhanced ? 'text-amber-600 dark:text-amber-400' : 'hover:text-emerald-600 dark:hover:text-emerald-400'
-              }`} />
+                isAssistantThinking || isAiParsing ? 'animate-spin' : ''
+              }`} style={{ color: isAssistantThinking || isAiParsing || isAiEnhanced ? 'var(--volt)' : undefined }} />
             </button>
           <input
             ref={inputRef}
@@ -1713,8 +1713,8 @@ export function SmartQuickInput() {
               e.currentTarget.scrollIntoView({ block: 'nearest', behavior: 'instant' as ScrollBehavior });
             }}
 
-            placeholder={receiptAttachment ? 'Edit receipt description...' : 'e.g. Mamak lunch 18, Shell petrol 60, Groceries 45...'}
-            className="block w-full h-11 rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-black/[0.02] dark:bg-white/[0.03] py-2.5 pl-10 pr-20 text-[16px] sm:text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-emerald-600/60 dark:focus:border-emerald-400/60 focus:bg-background focus:ring-2 focus:ring-emerald-500/15 transition-all touch-manipulation leading-5"
+            placeholder={receiptAttachment ? 'Edit receipt description...' : 'Mamak lunch 18, Grab 25...'}
+            className="block w-full h-11 rounded-2xl border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.03] py-2.5 pl-10 pr-20 text-[16px] sm:text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-[var(--volt)]/55 focus:bg-background transition-all touch-manipulation leading-5"
           />
           {/* Action buttons: Camera Scan + Voice Dictation */}
           <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
@@ -1731,9 +1731,9 @@ export function SmartQuickInput() {
               disabled={isScanningReceipt}
               title="Scan receipt with Gemini"
               aria-label="Scan receipt with Gemini"
-              className="relative min-w-[34px] min-h-[34px] flex items-center justify-center rounded-lg text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/12 disabled:opacity-50 transition-all cursor-pointer touch-manipulation active:scale-[0.92]"
+              className="relative min-w-[34px] min-h-[34px] flex items-center justify-center rounded-xl text-foreground/75 hover:text-foreground hover:bg-black/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-50 transition-all cursor-pointer touch-manipulation active:scale-[0.92]"
             >
-              {isScanningReceipt ? <Loader2 className="h-4 w-4 animate-spin text-amber-700 dark:text-amber-400" /> : <Camera className="h-4 w-4" />}
+              {isScanningReceipt ? <Loader2 className="h-4 w-4 animate-spin text-amber-500" /> : <Camera className="h-4 w-4" />}
             </button>
             {isListening && (
               <span className="absolute -inset-1 rounded-lg bg-rose-500/40 animate-ping pointer-events-none" />
@@ -1763,10 +1763,10 @@ export function SmartQuickInput() {
           }}
           disabled={(!activeCommand && !input.trim()) || isSubmitting || isAssistantThinking}
           whileTap={{ scale: 0.95 }}
-          className={`h-11 px-4 rounded-xl flex items-center gap-1.5 text-xs font-semibold transition-all shrink-0 cursor-pointer ${
+          className={`h-11 px-4 rounded-2xl flex items-center gap-1.5 text-xs font-semibold transition-all shrink-0 cursor-pointer ${
             (activeCommand || input.trim()) && !isSubmitting && !isAssistantThinking
-              ? 'bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white shadow-sm'
-              : 'bg-black/[0.04] dark:bg-white/[0.04] text-muted-foreground border border-black/[0.06] dark:border-white/[0.06] cursor-not-allowed'
+              ? 'bg-[var(--volt)] text-[var(--volt-fg)] shadow-sm'
+              : 'bg-black/[0.04] dark:bg-white/[0.05] text-muted-foreground border border-[var(--hairline)] cursor-not-allowed'
           }`}
         >
           {isSubmitting || isAssistantThinking ? (
@@ -1805,17 +1805,17 @@ export function SmartQuickInput() {
 
       {/* Time-of-day Contextual Quick Suggestions with 1-tap logging */}
       {!input && !receiptAttachment && !isScanningReceipt && timeOfDaySuggestions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 px-0.5">
-          <span className="text-[10px] font-semibold text-muted-foreground">Quick log:</span>
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 px-0.5">
+          <span className="text-[11px] font-medium text-muted-foreground shrink-0">Quick:</span>
           {timeOfDaySuggestions.map((item) => (
             <div
               key={item.text}
-              className="group inline-flex items-center rounded-lg bg-black/[0.03] dark:bg-white/[0.04] border border-black/[0.07] dark:border-white/[0.07] text-muted-foreground hover:text-foreground hover:border-emerald-500/30 transition-all text-[11px]"
+              className="group inline-flex items-center shrink-0 rounded-full bg-black/[0.035] dark:bg-white/[0.045] border border-[var(--hairline)] text-muted-foreground hover:text-foreground transition-all text-[11px]"
             >
               <button
                 type="button"
                 onClick={() => void handleHabitChipClick(item)}
-                className="px-2 py-0.5 font-medium cursor-pointer"
+                className="px-2.5 py-1 font-medium cursor-pointer active:scale-95 transition-transform"
                 title={`Tap to log immediately: ${item.text}`}
               >
                 {item.label}
@@ -1823,7 +1823,7 @@ export function SmartQuickInput() {
               <button
                 type="button"
                 onClick={(e) => handleDismissHabitChip(e, item.text)}
-                className="opacity-0 group-hover:opacity-100 px-1 py-0.5 text-slate-400 hover:text-rose-500 transition-opacity cursor-pointer"
+                className="hidden sm:inline-block opacity-0 group-hover:opacity-100 pr-2 py-0.5 text-muted-foreground hover:text-rose-500 transition-opacity cursor-pointer"
                 title="Dismiss habit suggestion for 30 days"
               >
                 ×
