@@ -27,6 +27,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { confirmAction } from '@/stores/confirm-dialog-store';
 import { toast } from 'sonner';
 import { CockpitPageHeading } from '@/components/money-cockpit/cockpit-page-heading';
+import {
+  ACCENT_TONES,
+  getSavedAccentTone,
+  setSavedAccentTone,
+  type AccentToneId,
+} from '@/lib/accent-tone';
+import { Palette } from 'lucide-react';
 import { GoogleAccountAndAdminPanel } from '@/components/settings/google-account-admin-panel';
 import { MerchantRulesManager } from '@/components/settings/merchant-rules-manager';
 import { WhatKinovaKnows } from '@/components/settings/what-kinova-knows';
@@ -78,6 +85,7 @@ export default function SettingsPage() {
   const { isTrustedDevice, lockApp, untrustDevice, changePin, currentPin, googleUser, isLocalMode } = useAuth();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [accentTone, setAccentTone] = useState<AccentToneId>('default');
   const [apiUrl, setApiUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [proxyToken, setProxyToken] = useState('');
@@ -581,6 +589,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     setMounted(true);
+    setAccentTone(getSavedAccentTone());
     const url = getApiUrl();
     setApiUrl(url);
     setApiKey(getApiKey());
@@ -1847,11 +1856,55 @@ export default function SettingsPage() {
                     }}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-[#0D6E52] dark:bg-emerald-500 text-white dark:text-white shadow-sm'
+                        ? 'bg-[var(--volt)] text-[var(--volt-fg)] shadow-sm'
                         : 'text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white'
                     }`}
                   >
                     {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Color Tone Swatches */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 py-4 border-t border-slate-100 dark:border-zinc-800/80">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center" style={{ color: 'var(--volt)' }}>
+                <Palette className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="font-semibold text-slate-950 dark:text-white text-sm">Color Tone</div>
+                <div className="text-xs text-slate-600 dark:text-zinc-400">
+                  Pick your preferred accent palette (Purple, Gold, Jade, Signature &amp; more)
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {ACCENT_TONES.map((tone) => {
+                const active = accentTone === tone.id;
+                const swatch = resolvedTheme === 'dark' ? tone.darkHex : tone.lightHex;
+                return (
+                  <button
+                    key={tone.id}
+                    type="button"
+                    onClick={() => {
+                      setAccentTone(tone.id);
+                      setSavedAccentTone(tone.id);
+                      toast.success(`Color tone switched to ${tone.name}`);
+                    }}
+                    title={tone.description}
+                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all active:scale-95 cursor-pointer ${
+                      active
+                        ? 'border-foreground bg-foreground/10 text-foreground shadow-sm'
+                        : 'border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-slate-600 dark:text-zinc-400 hover:text-foreground'
+                    }`}
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full shrink-0 border border-black/15 dark:border-white/20"
+                      style={{ backgroundColor: swatch }}
+                    />
+                    <span>{tone.name}</span>
                   </button>
                 );
               })}

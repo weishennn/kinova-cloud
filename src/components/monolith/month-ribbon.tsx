@@ -2,7 +2,7 @@
 
 import React, { useMemo, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { buildPeriodCatalog, formatPeriodDisplay } from '@/lib/period-helper';
+import { buildPeriodCatalog, formatPeriodDisplay, getCurrentYearMonth } from '@/lib/period-helper';
 import type { Transaction } from '@/hooks/useTransactions';
 
 interface MonthRibbonProps {
@@ -10,6 +10,14 @@ interface MonthRibbonProps {
   onSelectMonth: (month: string) => void;
   sheetMonths: string[];
   transactions: Array<Pick<Transaction, 'date'>>;
+}
+
+function formatShortMonth(monthStr: string): string {
+  if (!/^\d{4}-\d{2}$/.test(monthStr)) return formatPeriodDisplay(monthStr);
+  const [y, m] = monthStr.split('-').map(Number);
+  const d = new Date(y, m - 1, 1);
+  if (Number.isNaN(d.getTime())) return monthStr;
+  return new Intl.DateTimeFormat('en-MY', { month: 'short', year: '2-digit' }).format(d);
 }
 
 export function MonthRibbon({
@@ -23,16 +31,35 @@ export function MonthRibbon({
     [sheetMonths, selectedMonth, transactions]
   );
 
+  // Build chronological LEFT-TO-RIGHT ascending order anchored on recent past + current + next 2 upcoming months,
+  // so Oct/Nov sit cleanly to the left of Dec without future-year months pushing past months off the ribbon.
   const items = useMemo(() => {
+    const currentMonth = getCurrentYearMonth();
+    const [curY, curM] = currentMonth.split('-').map(Number);
+    const maxFutureDate = new Date(curY, (curM || 1) - 1 + 2, 1);
+    const maxFutureYm = `${maxFutureDate.getFullYear()}-${String(maxFutureDate.getMonth() + 1).padStart(2, '0')}`;
+    const minPastDate = new Date(curY, (curM || 1) - 1 - 12, 1);
+    const minPastYm = `${minPastDate.getFullYear()}-${String(minPastDate.getMonth() + 1).padStart(2, '0')}`;
+
+    const txMonthSet = new Set(
+      transactions
+        .map((t) => (t.date || '').slice(0, 7))
+        .filter((v) => /^\d{4}-\d{2}$/.test(v))
+    );
+
+    const ascYears = [...orderedYears].sort((a, b) => a.localeCompare(b));
+    const ascMonths = [...months]
+      .filter((m) => (m >= minPastYm && m <= maxFutureYm) || m === selectedMonth || txMonthSet.has(m))
+      .sort((a, b) => a.localeCompare(b));
     return [
       { id: 'all', label: 'All Time' },
-      ...orderedYears.map((y) => ({ id: `year-${y}`, label: y })),
-      ...months.slice(0, 14).map((m) => ({
+      ...ascYears.map((y) => ({ id: `year-${y}`, label: y })),
+      ...ascMonths.map((m) => ({
         id: m,
-        label: formatPeriodDisplay(m),
+        label: formatShortMonth(m),
       })),
     ];
-  }, [months, orderedYears]);
+  }, [months, orderedYears, selectedMonth, transactions]);
 
   const activeRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {

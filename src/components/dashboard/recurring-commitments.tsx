@@ -350,27 +350,27 @@ export function RecurringCommitments() {
   if (!mounted) return null;
 
   return (
-    <div className="rounded-[22px] border border-black/[0.08] dark:border-white/[0.08] bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(17,20,24,0.03)] space-y-5">
+    <div className="atelier-card overflow-hidden p-4 sm:p-6 space-y-5">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.06] pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <h3 className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
-              <span>Monthly Recurring Commitments</span>
-              <span className="text-[10px] px-2.5 py-0.5 rounded-full font-semibold bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
-                Auto-Record Active
-              </span>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-semibold text-foreground tracking-tight">
+              Monthly Recurring Commitments
             </h3>
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold shrink-0" style={{ backgroundColor: 'var(--surface-spotlight)', color: 'var(--volt)' }}>
+              Auto-Record Active
+            </span>
           </div>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Auto-adds to your expenses on the due date • Historical records before rate changes stay untouched
+            Auto-adds to expenses on due dates • Historical records stay untouched
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="text-right">
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider block">Monthly Total</span>
-            <span className="text-sm font-bold text-foreground font-mono tabular-nums whitespace-nowrap">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 w-full sm:w-auto">
+          <div className="sm:text-right">
+            <span className="text-[11px] text-muted-foreground block">Monthly Total</span>
+            <span className="text-sm font-bold text-foreground num-hero whitespace-nowrap kinova-money">
               RM{'\u00A0'}{totalMonthlyCommitments.toFixed(2)}
             </span>
           </div>
@@ -378,7 +378,7 @@ export function RecurringCommitments() {
           <button
             type="button"
             onClick={openAddModal}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition-colors cursor-pointer"
+            className="monolith-btn-primary !min-h-[36px] !px-3.5 text-xs shrink-0"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Commitment</span>
@@ -387,7 +387,7 @@ export function RecurringCommitments() {
       </div>
 
       {/* Commitments List */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 min-w-0">
         {commitments.map((item) => {
           const earliestEffective = getCommitmentEarliestEffectiveMonth(item);
           const isScheduledFuture = !isCommitmentActiveInMonth(item, currentMonthStr);
@@ -417,7 +417,7 @@ export function RecurringCommitments() {
               key={item.id}
               data-commitment-card
               transition={{ type: 'spring' as const, stiffness: 400, damping: 25 }}
-              className={`rounded-2xl border p-4 transition-colors ${
+              className={`min-w-0 overflow-hidden rounded-2xl border p-4 transition-colors ${
                 isRecorded
                   ? 'border-emerald-500/25 bg-emerald-500/[0.04] hover:border-emerald-500/40'
                   : isScheduledFuture
@@ -466,8 +466,8 @@ export function RecurringCommitments() {
               </div>
 
               {/* Status and Action Row */}
-              <div className="mt-3 pt-3 border-t border-slate-200 dark:border-zinc-800/60 flex items-center justify-between gap-2">
-                <div className="text-xs">
+              <div className="mt-3 pt-3 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2 min-w-0">
+                <div className="text-xs min-w-0 flex-1">
                   {isRecorded ? (
                     <span className="text-emerald-800 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4" />

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useDragControls, type PanInfo } from 'framer-motion';
 import { X } from 'lucide-react';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
@@ -11,6 +12,7 @@ interface InspectorDrawerProps {
   title: string;
   subtitle?: string;
   footer?: React.ReactNode;
+  placement?: 'drawer' | 'center';
   children: React.ReactNode;
 }
 
@@ -20,11 +22,17 @@ export function InspectorDrawer({
   title,
   subtitle,
   footer,
+  placement = 'drawer',
   children,
 }: InspectorDrawerProps) {
   useLockBodyScroll(open);
   const [isMobile, setIsMobile] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const dragControls = useDragControls();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)');
@@ -47,10 +55,20 @@ export function InspectorDrawer({
     if (info.offset.y > 85 || info.velocity.y > 420) onClose();
   };
 
-  return (
+  const isCenter = placement === 'center';
+
+  if (!mounted || typeof document === 'undefined') return null;
+
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex justify-end items-end sm:items-stretch">
+        <div
+          className={`fixed inset-0 z-50 flex ${
+            isCenter
+              ? 'items-center justify-center p-4'
+              : 'justify-end items-end sm:items-stretch'
+          }`}
+        >
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -64,28 +82,52 @@ export function InspectorDrawer({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            drag={isMobile ? 'y' : false}
+            drag={!isCenter && isMobile ? 'y' : false}
             dragControls={dragControls}
             dragListener={false}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0.05, bottom: 0.5 }}
-            onDragEnd={isMobile ? handleDragEnd : undefined}
-            initial={isMobile ? { y: '100%' } : { x: '100%' }}
-            animate={isMobile ? { y: 0 } : { x: 0 }}
-            exit={isMobile ? { y: '100%' } : { x: '100%' }}
-            transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-            className="relative z-10 w-full sm:max-w-[440px] max-h-[88dvh] sm:max-h-none sm:h-full flex flex-col rounded-t-[30px] sm:rounded-none sm:rounded-l-[30px] border-t sm:border-t-0 sm:border-l border-[var(--hairline)] bg-[var(--card)]/95 backdrop-blur-2xl shadow-[0_-20px_50px_-15px_rgba(0,0,0,0.45)] overflow-hidden pb-[env(safe-area-inset-bottom)]"
+            onDragEnd={!isCenter && isMobile ? handleDragEnd : undefined}
+            initial={
+              isCenter
+                ? { opacity: 0, scale: 0.94, y: 12 }
+                : isMobile
+                  ? { y: '100%' }
+                  : { x: '100%' }
+            }
+            animate={
+              isCenter
+                ? { opacity: 1, scale: 1, y: 0 }
+                : isMobile
+                  ? { y: 0 }
+                  : { x: 0 }
+            }
+            exit={
+              isCenter
+                ? { opacity: 0, scale: 0.95, y: 8 }
+                : isMobile
+                  ? { y: '100%' }
+                  : { x: '100%' }
+            }
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            className={
+              isCenter
+                ? 'relative z-10 w-full max-w-[440px] max-h-[82dvh] flex flex-col rounded-[28px] border border-[var(--hairline)] bg-[var(--card)]/95 backdrop-blur-2xl shadow-[0_24px_64px_-16px_rgba(0,0,0,0.45)] overflow-hidden'
+                : 'relative z-10 w-full sm:max-w-[440px] max-h-[88dvh] sm:max-h-none sm:h-full flex flex-col rounded-t-[30px] sm:rounded-none sm:rounded-l-[30px] border-t sm:border-t-0 sm:border-l border-[var(--hairline)] bg-[var(--card)]/95 backdrop-blur-2xl shadow-[0_-20px_50px_-15px_rgba(0,0,0,0.45)] overflow-hidden pb-[env(safe-area-inset-bottom)]'
+            }
           >
             {/* Drag handle & header bound to dragControls so inner scroll never fights swipe-to-dismiss */}
             <div
               onPointerDown={(e) => {
-                if (isMobile) dragControls.start(e);
+                if (!isCenter && isMobile) dragControls.start(e);
               }}
               className="touch-none shrink-0"
             >
-              <div className="sm:hidden flex justify-center pt-3 pb-1">
-                <div className="h-1 w-10 rounded-full bg-foreground/20" />
-              </div>
+              {!isCenter && (
+                <div className="sm:hidden flex justify-center pt-3 pb-1">
+                  <div className="h-1 w-10 rounded-full bg-foreground/20" />
+                </div>
+              )}
 
               <div className="px-5 py-4 border-b border-[var(--hairline)] flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -116,6 +158,7 @@ export function InspectorDrawer({
           </motion.aside>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

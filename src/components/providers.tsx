@@ -6,9 +6,21 @@ import { Toaster } from 'sonner';
 import { useEffect, useState } from 'react';
 import { AuthProvider } from './auth-provider';
 import { initCrossTabSync } from '@/lib/cache-manager';
+import {
+  ACCENT_TONE_CHANGED_EVENT,
+  applyAccentToneToDom,
+  getSavedAccentTone,
+} from '@/lib/accent-tone';
 
 function ThemeSurfaceSync() {
   const { resolvedTheme } = useTheme();
+
+  useEffect(() => {
+    const syncTone = () => applyAccentToneToDom(getSavedAccentTone());
+    syncTone();
+    window.addEventListener(ACCENT_TONE_CHANGED_EVENT, syncTone);
+    return () => window.removeEventListener(ACCENT_TONE_CHANGED_EVENT, syncTone);
+  }, []);
 
   useEffect(() => {
     const isDark = resolvedTheme === 'dark';

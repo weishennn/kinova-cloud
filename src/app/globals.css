@@ -113,6 +113,102 @@
   --chart-5: #8E8E93;
 }
 
+/* Custom User Color Tones (Settings -> Appearance -> Color Tone) */
+html[data-tone="purple"] {
+  --primary: #7C3AED;
+  --primary-foreground: #FFFFFF;
+  --volt: #7C3AED;
+  --volt-fg: #FFFFFF;
+  --ring: #7C3AED;
+  --chart-1: #7C3AED;
+  --surface-spotlight: rgba(124, 58, 237, 0.09);
+}
+html.dark[data-tone="purple"] {
+  --primary: #A855F7;
+  --primary-foreground: #FFFFFF;
+  --volt: #A855F7;
+  --volt-fg: #FFFFFF;
+  --ring: #A855F7;
+  --chart-1: #A855F7;
+  --surface-spotlight: rgba(168, 85, 247, 0.14);
+}
+
+html[data-tone="gold"] {
+  --primary: #B45309;
+  --primary-foreground: #FFFFFF;
+  --volt: #B45309;
+  --volt-fg: #FFFFFF;
+  --ring: #B45309;
+  --chart-1: #B45309;
+  --surface-spotlight: rgba(217, 119, 6, 0.1);
+}
+html.dark[data-tone="gold"] {
+  --primary: #F59E0B;
+  --primary-foreground: #0A0A0A;
+  --volt: #F59E0B;
+  --volt-fg: #0A0A0A;
+  --ring: #F59E0B;
+  --chart-1: #F59E0B;
+  --surface-spotlight: rgba(245, 158, 11, 0.14);
+}
+
+html[data-tone="emerald"] {
+  --primary: #0D6E52;
+  --primary-foreground: #FFFFFF;
+  --volt: #0D6E52;
+  --volt-fg: #FFFFFF;
+  --ring: #0D6E52;
+  --chart-1: #0D6E52;
+  --surface-spotlight: rgba(13, 110, 82, 0.09);
+}
+html.dark[data-tone="emerald"] {
+  --primary: #10B981;
+  --primary-foreground: #052E16;
+  --volt: #10B981;
+  --volt-fg: #052E16;
+  --ring: #10B981;
+  --chart-1: #10B981;
+  --surface-spotlight: rgba(16, 185, 129, 0.14);
+}
+
+html[data-tone="rose"] {
+  --primary: #E11D48;
+  --primary-foreground: #FFFFFF;
+  --volt: #E11D48;
+  --volt-fg: #FFFFFF;
+  --ring: #E11D48;
+  --chart-1: #E11D48;
+  --surface-spotlight: rgba(225, 29, 72, 0.085);
+}
+html.dark[data-tone="rose"] {
+  --primary: #FB7185;
+  --primary-foreground: #1F0710;
+  --volt: #FB7185;
+  --volt-fg: #1F0710;
+  --ring: #FB7185;
+  --chart-1: #FB7185;
+  --surface-spotlight: rgba(251, 113, 133, 0.14);
+}
+
+html[data-tone="cyan"] {
+  --primary: #0284C7;
+  --primary-foreground: #FFFFFF;
+  --volt: #0284C7;
+  --volt-fg: #FFFFFF;
+  --ring: #0284C7;
+  --chart-1: #0284C7;
+  --surface-spotlight: rgba(2, 132, 199, 0.09);
+}
+html.dark[data-tone="cyan"] {
+  --primary: #38BDF8;
+  --primary-foreground: #082F49;
+  --volt: #38BDF8;
+  --volt-fg: #082F49;
+  --ring: #38BDF8;
+  --chart-1: #38BDF8;
+  --surface-spotlight: rgba(56, 189, 248, 0.14);
+}
+
 html,
 body {
   background-color: var(--background);

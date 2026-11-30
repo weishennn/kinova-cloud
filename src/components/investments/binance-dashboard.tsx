@@ -674,11 +674,11 @@ export function BinanceDashboard() {
         </div>
       )}
 
-      {/* KINOVA KINETIC PORTFOLIO HERO */}
+      {/* KINOVA KINETIC BINANCE HERO + INTEGRATED 4-METRIC TELEMETRY */}
       <SpotlightSurface className="p-5 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Binance Total Value</span>
+            <span className="text-xs font-medium text-muted-foreground">Total Binance Balance</span>
             <span
               className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold num-hero kinova-money"
               style={{
@@ -714,58 +714,78 @@ export function BinanceDashboard() {
           </div>
         </div>
 
-        <div className="text-[40px] sm:text-[56px] leading-[1.02] font-bold num-hero text-foreground kinova-money">
+        <div className="text-[38px] sm:text-[54px] leading-[1.02] font-bold num-hero text-foreground kinova-money">
           <AnimatedNumber value={toDisplay(totals?.totalValueUsd || 0)} prefix={moneyPrefix} animateOnMount />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground kinova-money">
-          <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1">
-            Spot {fmtUsd(totals?.spotValueUsd || 0, 0)} · Funding {fmtUsd(totals?.fundingValueUsd || 0, 0)}
-          </span>
-          <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1">
-            Net Funded{' '}
-            <strong className="font-semibold text-foreground num-hero">
-              {moneyPrefix}
-              {(displayCurrency === 'MYR' ? (fundingSummary?.netFundedMyr || 0) : (fundingSummary?.netFundedUsd || 0)).toLocaleString('en-MY', { maximumFractionDigits: 0 })}
-            </strong>
-          </span>
-          <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1">
-            FX 1 USD = RM {usdToMyr.toFixed(4)}
-          </span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[var(--hairline)] kinova-money">
+          <div className="space-y-0.5 min-w-0">
+            <span className="text-[11px] text-muted-foreground block">Unrealized P&amp;L</span>
+            <div className="text-sm sm:text-base font-bold num-hero truncate" style={{ color: unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
+              <AnimatedNumber value={toDisplay(unrealizedUsd)} prefix={moneyPrefix} showPlus animateOnMount />
+            </div>
+          </div>
+          <div className="space-y-0.5 min-w-0">
+            <span className="text-[11px] text-muted-foreground block">Realized P&amp;L</span>
+            <div className="text-sm sm:text-base font-bold num-hero truncate" style={{ color: realizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
+              <AnimatedNumber value={toDisplay(realizedUsd)} prefix={moneyPrefix} showPlus animateOnMount />
+            </div>
+          </div>
+          <div className="space-y-0.5 min-w-0">
+            <span className="text-[11px] text-muted-foreground block">True Net Return</span>
+            <div className="text-sm sm:text-base font-bold num-hero truncate" style={{ color: (totals?.trueNetReturnUsd || 0) >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
+              <AnimatedNumber
+                value={displayCurrency === 'MYR' ? (totals?.trueNetReturnMyr || 0) : (totals?.trueNetReturnUsd || 0)}
+                prefix={moneyPrefix}
+                showPlus
+                animateOnMount
+              />
+            </div>
+          </div>
+          <div className="space-y-0.5 min-w-0">
+            <span className="text-[11px] text-muted-foreground block">Net Funded In</span>
+            <div className="text-sm sm:text-base font-bold num-hero text-foreground truncate">
+              <AnimatedNumber
+                value={displayCurrency === 'MYR' ? (fundingSummary?.netFundedMyr || 0) : (fundingSummary?.netFundedUsd || 0)}
+                prefix={moneyPrefix}
+                animateOnMount
+              />
+            </div>
+          </div>
         </div>
       </SpotlightSurface>
 
       {/* CRYPTO vs BINANCE STOCKS SIDE-BY-SIDE P&L COMPARISON */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           type="button"
           onClick={() => {
             setActiveTab('holdings');
             setHoldingFilter('crypto');
           }}
-          className={`text-left atelier-card p-5 space-y-2.5 cursor-pointer active:scale-[0.99] transition-all ${
+          className={`text-left atelier-card p-4 sm:p-5 space-y-2 cursor-pointer active:scale-[0.99] transition-all ${
             activeTab === 'holdings' && holdingFilter === 'crypto' ? 'ring-1 ring-[var(--amber)]' : ''
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
               <span className="h-2.5 w-2.5 rounded-full bg-[var(--amber)]" />
               <span>Crypto Assets ({cryptoBreakdown.count})</span>
             </span>
-            <span className="text-[11px] font-medium text-muted-foreground">Tap to filter →</span>
+            <span className="text-[11px] font-medium text-muted-foreground">Filter →</span>
           </div>
-          <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
+          <div className="text-xl sm:text-2xl font-bold num-hero text-foreground kinova-money">
             <AnimatedNumber value={toDisplay(cryptoBreakdown.valueUsd)} prefix={moneyPrefix} animateOnMount />
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs num-hero kinova-money">
             <span className="text-muted-foreground">
-              Unrealized{' '}
+              Unrl{' '}
               <strong style={{ color: cryptoBreakdown.unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
                 {fmtSignedMoney(toDisplay(cryptoBreakdown.unrealizedUsd), displayCurrency)}
               </strong>
             </span>
             <span className="text-muted-foreground">
-              Realized{' '}
+              Real{' '}
               <strong style={{ color: cryptoBreakdown.realizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
                 {fmtSignedMoney(toDisplay(cryptoBreakdown.realizedUsd), displayCurrency)}
               </strong>
@@ -779,112 +799,35 @@ export function BinanceDashboard() {
             setActiveTab('holdings');
             setHoldingFilter('stocks');
           }}
-          className={`text-left atelier-card p-5 space-y-2.5 cursor-pointer active:scale-[0.99] transition-all ${
+          className={`text-left atelier-card p-4 sm:p-5 space-y-2 cursor-pointer active:scale-[0.99] transition-all ${
             activeTab === 'holdings' && holdingFilter === 'stocks' ? 'ring-1 ring-[var(--volt)]' : ''
           }`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
               <span className="h-2.5 w-2.5 rounded-full bg-[var(--volt)]" />
-              <span>Binance Stocks / bStocks ({binanceStockBreakdown.count})</span>
+              <span>Binance Stocks ({binanceStockBreakdown.count})</span>
             </span>
-            <span className="text-[11px] font-medium text-muted-foreground">Tap to filter →</span>
+            <span className="text-[11px] font-medium text-muted-foreground">Filter →</span>
           </div>
-          <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
+          <div className="text-xl sm:text-2xl font-bold num-hero text-foreground kinova-money">
             <AnimatedNumber value={toDisplay(binanceStockBreakdown.valueUsd)} prefix={moneyPrefix} animateOnMount />
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs num-hero kinova-money">
             <span className="text-muted-foreground">
-              Unrealized{' '}
+              Unrl{' '}
               <strong style={{ color: binanceStockBreakdown.unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
                 {fmtSignedMoney(toDisplay(binanceStockBreakdown.unrealizedUsd), displayCurrency)}
               </strong>
             </span>
             <span className="text-muted-foreground">
-              Realized{' '}
+              Real{' '}
               <strong style={{ color: binanceStockBreakdown.realizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
                 {fmtSignedMoney(toDisplay(binanceStockBreakdown.realizedUsd), displayCurrency)}
               </strong>
             </span>
           </div>
         </button>
-      </div>
-
-      {/* Horizontal KPI SwipeDeck matching /investments */}
-      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory py-0.5">
-        <div className="snap-start shrink-0 w-[76vw] sm:w-[235px] atelier-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-            <span>Unrealized P&amp;L</span>
-            {unrealizedUsd >= 0 ? (
-              <TrendingUp className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
-            ) : (
-              <TrendingDown className="h-3.5 w-3.5 text-[var(--coral)]" />
-            )}
-          </div>
-          <div
-            className="text-2xl sm:text-[26px] font-bold num-hero kinova-money"
-            style={{ color: unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}
-          >
-            <AnimatedNumber value={toDisplay(unrealizedUsd)} prefix={moneyPrefix} showPlus animateOnMount />
-          </div>
-          <p className="text-xs text-muted-foreground truncate">
-            {unrealizedPct >= 0 ? '+' : ''}{unrealizedPct.toFixed(2)}% on tracked cost
-          </p>
-        </div>
-
-        <div className="snap-start shrink-0 w-[76vw] sm:w-[235px] atelier-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-            <span>Realized P&amp;L</span>
-            <Activity className="h-3.5 w-3.5 text-[var(--volt)]" />
-          </div>
-          <div
-            className="text-2xl sm:text-[26px] font-bold num-hero kinova-money"
-            style={{ color: realizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}
-          >
-            <AnimatedNumber value={toDisplay(realizedUsd)} prefix={moneyPrefix} showPlus animateOnMount />
-          </div>
-          <p className="text-xs text-muted-foreground truncate">
-            Fees paid: {fmtUsd(totals?.totalFeesUsd || 0)}
-          </p>
-        </div>
-
-        <div className="snap-start shrink-0 w-[76vw] sm:w-[235px] atelier-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-            <span>True Net Return</span>
-            <DollarSign className="h-3.5 w-3.5 text-[var(--amber)]" />
-          </div>
-          <div
-            className="text-2xl sm:text-[26px] font-bold num-hero kinova-money"
-            style={{ color: (totals?.trueNetReturnUsd || 0) >= 0 ? 'var(--volt)' : 'var(--coral)' }}
-          >
-            <AnimatedNumber
-              value={displayCurrency === 'MYR' ? (totals?.trueNetReturnMyr || 0) : (totals?.trueNetReturnUsd || 0)}
-              prefix={moneyPrefix}
-              showPlus
-              animateOnMount
-            />
-          </div>
-          <p className="text-xs text-muted-foreground truncate">
-            {(totals?.trueNetReturnPct || 0) >= 0 ? '+' : ''}{(totals?.trueNetReturnPct || 0).toFixed(2)}% vs Net Funded
-          </p>
-        </div>
-
-        <div className="snap-start shrink-0 w-[76vw] sm:w-[235px] atelier-card p-5 space-y-2">
-          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-            <span>Net Funded In</span>
-            <Wallet className="h-3.5 w-3.5 text-[var(--volt)]" />
-          </div>
-          <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
-            <AnimatedNumber
-              value={displayCurrency === 'MYR' ? (fundingSummary?.netFundedMyr || 0) : (fundingSummary?.netFundedUsd || 0)}
-              prefix={moneyPrefix}
-              animateOnMount
-            />
-          </div>
-          <p className="text-xs text-muted-foreground truncate">
-            In {fmtUsd(fundingSummary?.totalDepositedUsd || 0, 0)} · Out {fmtUsd(fundingSummary?.totalWithdrawnUsd || 0, 0)}
-          </p>
-        </div>
       </div>
 
       {/* Allocation & Wallet Distribution */}

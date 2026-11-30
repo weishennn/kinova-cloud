@@ -408,6 +408,7 @@ export default function AnalyticsPage() {
       <InspectorDrawer
         open={Boolean(inspectedCat)}
         onClose={() => setInspectedCat(null)}
+        placement="center"
         title={inspectedCat || ''}
         subtitle={`${inspectedTxs.length} expenses · ${formatPeriodDisplay(selectedMonth)}`}
         footer={

@@ -143,79 +143,51 @@ export function InvestmentsSubnav() {
         )}
       </div>
 
-      {/* Unified Stocks vs Crypto P&L Comparison Strip */}
+      {/* Compact Stocks vs Crypto P&L Split Strip */}
       {hasAnyRollup && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2.5">
           <Link
             href="/investments"
-            className={`atelier-card p-4 flex items-center justify-between gap-3 transition-all active:scale-[0.99] ${
+            className={`atelier-card px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 transition-all active:scale-[0.99] ${
               !isBinance ? 'ring-1 ring-[var(--volt)]/40' : ''
             }`}
           >
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[var(--volt)]" />
-                <span className="text-xs font-semibold text-foreground">Stocks & Equities</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground num-hero kinova-money">
-                <span className="whitespace-nowrap">
-                  Unrl{' '}
-                  <strong style={{ color: combinedStocks.unrealizedPnlMyr >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
-                    {formatRm(combinedStocks.unrealizedPnlMyr, true)}
-                  </strong>
-                </span>
-                <span className="whitespace-nowrap">
-                  Real{' '}
-                  <strong style={{ color: combinedStocks.realizedPnlMyr >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
-                    {formatRm(combinedStocks.realizedPnlMyr, true)}
-                  </strong>
-                </span>
-              </div>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="h-2 w-2 rounded-full bg-[var(--volt)] shrink-0" />
+              <span className="text-[11px] font-semibold text-muted-foreground truncate">Stocks P&amp;L</span>
             </div>
-            <div className="text-right shrink-0 kinova-money">
-              <div className="text-sm font-bold num-hero text-foreground">{formatRm(combinedStocks.valueMyr)}</div>
+            <div className="sm:text-right min-w-0 kinova-money">
+              <div className="text-xs sm:text-sm font-bold num-hero text-foreground truncate">
+                {formatRm(combinedStocks.valueMyr)}
+              </div>
               <div
-                className="text-xs font-semibold num-hero"
+                className="text-[11px] font-semibold num-hero truncate"
                 style={{ color: stocksTotalPnlMyr >= 0 ? 'var(--volt)' : 'var(--coral)' }}
               >
-                Net {formatRm(stocksTotalPnlMyr, true)}
+                {formatRm(stocksTotalPnlMyr, true)}
               </div>
             </div>
           </Link>
 
           <Link
             href="/investments/binance"
-            className={`atelier-card p-4 flex items-center justify-between gap-3 transition-all active:scale-[0.99] ${
+            className={`atelier-card px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 transition-all active:scale-[0.99] ${
               isBinance ? 'ring-1 ring-[var(--volt)]/40' : ''
             }`}
           >
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[var(--amber)]" />
-                <span className="text-xs font-semibold text-foreground">Crypto Portfolio</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground num-hero kinova-money">
-                <span className="whitespace-nowrap">
-                  Unrl{' '}
-                  <strong style={{ color: combinedCrypto.unrealizedPnlMyr >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
-                    {formatRm(combinedCrypto.unrealizedPnlMyr, true)}
-                  </strong>
-                </span>
-                <span className="whitespace-nowrap">
-                  Real{' '}
-                  <strong style={{ color: combinedCrypto.realizedPnlMyr >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
-                    {formatRm(combinedCrypto.realizedPnlMyr, true)}
-                  </strong>
-                </span>
-              </div>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="h-2 w-2 rounded-full bg-[var(--amber)] shrink-0" />
+              <span className="text-[11px] font-semibold text-muted-foreground truncate">Crypto P&amp;L</span>
             </div>
-            <div className="text-right shrink-0 kinova-money">
-              <div className="text-sm font-bold num-hero text-foreground">{formatRm(combinedCrypto.valueMyr)}</div>
+            <div className="sm:text-right min-w-0 kinova-money">
+              <div className="text-xs sm:text-sm font-bold num-hero text-foreground truncate">
+                {formatRm(combinedCrypto.valueMyr)}
+              </div>
               <div
-                className="text-xs font-semibold num-hero"
+                className="text-[11px] font-semibold num-hero truncate"
                 style={{ color: cryptoTotalPnlMyr >= 0 ? 'var(--volt)' : 'var(--coral)' }}
               >
-                Net {formatRm(cryptoTotalPnlMyr, true)}
+                {formatRm(cryptoTotalPnlMyr, true)}
               </div>
             </div>
           </Link>

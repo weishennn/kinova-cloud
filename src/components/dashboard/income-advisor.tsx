@@ -202,25 +202,25 @@ export function IncomeAdvisor({
   const investmentProgress = investmentTarget > 0 ? Math.min((actualInvested / investmentTarget) * 100, 100) : 0;
 
   return (
-    <div className="rounded-[22px] border border-black/[0.08] dark:border-white/[0.08] bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(17,20,24,0.03)] space-y-5">
+    <div className="atelier-card overflow-hidden p-4 sm:p-6 space-y-5">
       {/* Header with Monthly Income Baseline */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/[0.06] dark:border-white/[0.06] pb-4">
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-xl bg-[#0E1513] border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-sm shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--surface-spotlight)', color: 'var(--volt)' }}>
             <Sparkles className="h-4 w-4" />
           </div>
-          <div>
-            <h2 className="text-sm sm:text-base font-semibold text-foreground tracking-tight">
-              Income Advisory · Emergency & Investment
+          <div className="min-w-0">
+            <h2 className="text-sm sm:text-base font-semibold text-foreground tracking-tight truncate">
+              Income Advisory · Reserve &amp; Invest
             </h2>
             <p className="text-xs text-muted-foreground">
-              Personalized monthly savings and investment targets {monthLabel ? `for ${monthLabel}` : 'based on your income'}
+              Monthly savings &amp; investment targets {monthLabel ? `for ${monthLabel}` : 'based on income'}
             </p>
           </div>
         </div>
 
         {/* Controls: Income & Customize Targets */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
           {/* Customize Targets Button */}
           <button
             type="button"
@@ -376,21 +376,21 @@ export function IncomeAdvisor({
       )}
 
       {/* Two Pillars Grid: Emergency Savings & Investment */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
         {/* 1. Emergency Savings Card */}
-        <div className="p-5 rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02] flex flex-col justify-between space-y-4 hover:border-emerald-500/30 transition-colors">
-          <div className="space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="h-4.5 w-4.5" />
+        <div className="min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl border border-[var(--hairline)] bg-black/[0.02] dark:bg-white/[0.025] flex flex-col justify-between space-y-4">
+          <div className="space-y-3.5 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-9 w-9 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: 'var(--surface-spotlight)', color: 'var(--volt)' }}>
+                  <ShieldCheck className="h-4 w-4" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground tracking-tight">Emergency Savings</h3>
-                  <span className="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Suggested: {savingsTargetPct}% of Income</span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-foreground tracking-tight truncate">Emergency Savings</h3>
+                  <span className="text-xs font-medium block truncate" style={{ color: 'var(--volt)' }}>Target: {savingsTargetPct}% of Income</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 border border-emerald-500/20">
+              <span className="text-xs font-semibold num-hero px-2.5 py-1 rounded-full shrink-0" style={{ backgroundColor: 'var(--surface-spotlight)', color: 'var(--volt)' }}>
                 {savingsTargetPct}%
               </span>
             </div>
@@ -424,15 +424,15 @@ export function IncomeAdvisor({
             </div>
 
             {/* Total Accumulated Emergency Safety Net — flat hairline subsection */}
-            <div className="pt-3 border-t border-black/[0.06] dark:border-white/[0.06] space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground font-medium flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>长期应急总储备池 (Total Reserve):</span>
+            <div className="pt-3 border-t border-[var(--hairline)] space-y-2 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs min-w-0">
+                <span className="text-muted-foreground font-medium flex items-center gap-1.5 min-w-0">
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" style={{ color: 'var(--volt)' }} />
+                  <span className="truncate">Total Reserve Pool</span>
                 </span>
                 {!isEditingReserve ? (
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-bold text-foreground font-mono text-sm tabular-nums">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="font-bold text-foreground num-hero text-sm kinova-money">
                       RM {totalEmergencyReserve.toLocaleString('en-MY', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}
                     </span>
                     <button
@@ -442,27 +442,27 @@ export function IncomeAdvisor({
                         setIsEditingReserve(true);
                       }}
                       className="p-1 rounded-md text-muted-foreground hover:text-foreground hover:bg-black/[0.05] dark:hover:bg-white/[0.06] transition-colors cursor-pointer"
-                      title="设定/更新银行长期应急存款总额"
+                      title="Update total bank emergency reserve"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 ) : (
                   <form onSubmit={handleSaveReserve} className="flex items-center gap-1">
-                    <div className="flex items-center bg-background px-2 py-0.5 rounded-lg border border-black/[0.12] dark:border-white/[0.15] text-xs">
+                    <div className="flex items-center bg-background px-2 py-0.5 rounded-lg border border-[var(--hairline)] text-xs">
                       <span className="text-muted-foreground mr-1 font-bold">RM</span>
                       <input
                         type="number"
                         value={reserveInput}
                         onChange={(e) => setReserveInput(e.target.value)}
                         placeholder="0"
-                        className="w-20 bg-transparent text-foreground font-mono outline-none text-xs"
+                        className="w-20 bg-transparent text-foreground num-hero outline-none text-xs"
                         autoFocus
                       />
                     </div>
                     <button
                       type="submit"
-                      className="p-1 rounded-lg bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white cursor-pointer"
+                      className="p-1 rounded-lg bg-[var(--volt)] text-[var(--volt-fg)] cursor-pointer"
                     >
                       <Check className="h-3.5 w-3.5" />
                     </button>
@@ -478,20 +478,16 @@ export function IncomeAdvisor({
               </div>
 
               {/* Progress towards Safety Net Goal */}
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                  <span>{emergencyMonthsGoal}个月开支防线 (RM {emergencyReserveGoal.toLocaleString('en-MY', { maximumFractionDigits: 0 })}):</span>
-                  <span className="font-semibold text-emerald-700 dark:text-emerald-400 font-mono">{reserveGoalProgress.toFixed(0)}% 备齐</span>
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground">
+                  <span className="truncate">{emergencyMonthsGoal}M safety goal (RM {emergencyReserveGoal.toLocaleString('en-MY', { maximumFractionDigits: 0 })})</span>
+                  <span className="font-semibold num-hero shrink-0" style={{ color: 'var(--volt)' }}>{reserveGoalProgress.toFixed(0)}%</span>
                 </div>
                 <div className="h-1.5 w-full rounded-full bg-black/[0.08] dark:bg-white/[0.08] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-emerald-600 dark:bg-emerald-400 transition-all duration-500"
-                    style={{ width: `${reserveGoalProgress}%` }}
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{ width: `${reserveGoalProgress}%`, backgroundColor: 'var(--volt)' }}
                   />
-                </div>
-                <div className="flex items-center justify-between text-[10px] text-muted-foreground pt-0.5">
-                  <span>基于{completedMonthsCount > 0 ? `月均支出 RM ${rollingMonthlyExpense.toFixed(0)}` : '月度基准支出'}</span>
-                  <span className="text-emerald-700 dark:text-emerald-400 font-medium">上方追踪本月存入，此处监控长期总池</span>
                 </div>
               </div>
             </div>
@@ -516,19 +512,19 @@ export function IncomeAdvisor({
         </div>
 
         {/* 2. Investment Card */}
-        <div className="p-5 rounded-2xl border border-black/[0.07] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02] flex flex-col justify-between space-y-4 hover:border-amber-500/35 transition-colors">
-          <div className="space-y-3.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-amber-500/12 text-amber-700 dark:text-amber-400 border border-amber-500/25 flex items-center justify-center shrink-0">
-                  <TrendingUp className="h-4.5 w-4.5" />
+        <div className="min-w-0 overflow-hidden p-4 sm:p-5 rounded-2xl border border-[var(--hairline)] bg-black/[0.02] dark:bg-white/[0.025] flex flex-col justify-between space-y-4">
+          <div className="space-y-3.5 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="h-9 w-9 rounded-xl bg-amber-500/12 text-[var(--amber)] flex items-center justify-center shrink-0">
+                  <TrendingUp className="h-4 w-4" />
                 </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground tracking-tight">Wealth & Investments</h3>
-                  <span className="text-xs text-amber-700 dark:text-amber-400 font-medium">Suggested: {investmentTargetPct}% of Income</span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-foreground tracking-tight truncate">Wealth &amp; Investments</h3>
+                  <span className="text-xs text-[var(--amber)] font-medium block truncate">Target: {investmentTargetPct}% of Income</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/20">
+              <span className="text-xs font-semibold num-hero px-2.5 py-1 rounded-full bg-amber-500/12 text-[var(--amber)] shrink-0">
                 {investmentTargetPct}%
               </span>
             </div>
