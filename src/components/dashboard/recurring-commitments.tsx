@@ -416,7 +416,6 @@ export function RecurringCommitments() {
             <motion.div
               key={item.id}
               data-commitment-card
-              whileHover={{ y: -3, scale: 1.01 }}
               transition={{ type: 'spring' as const, stiffness: 400, damping: 25 }}
               className={`rounded-2xl border p-4 transition-colors ${
                 isRecorded

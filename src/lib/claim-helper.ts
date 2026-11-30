@@ -2,8 +2,20 @@
  * Helper utilities for formatting, downloading, and managing receipts in Google Drive for allowance and expense claims.
  */
 
-import { driveApi } from './sheets-api';
+import { toast } from 'sonner';
+import { driveApi, getServerProxyToken } from './sheets-api';
 import { getLocalDateString } from './date-helper';
+import {
+  extractDriveFileId as extractDriveIdFromUrl,
+  fetchReceiptBytes,
+  triggerBrowserBlobDownload,
+  downloadReceiptBatchArchive,
+  type ReceiptDownloadItem,
+  type BatchDownloadResult,
+  type BatchDownloadOptions,
+} from './receipt-download';
+
+export type { ReceiptDownloadItem, BatchDownloadResult, BatchDownloadOptions };
 
 export function formatClaimFileName(
   date: string,
@@ -18,7 +30,7 @@ export function formatClaimFileName(
     .replace(/[^a-zA-Z0-9_\u4e00-\u9fa5]/g, '_')
     .substring(0, 25);
   const formattedAmt = `RM${amount.toFixed(2)}`;
-  
+
   let ext = 'jpg';
   if (originalName && originalName.toLowerCase().endsWith('.pdf')) {
     ext = 'pdf';
@@ -31,9 +43,7 @@ export function formatClaimFileName(
  * Extracts Google Drive file ID from various Drive URL formats.
  */
 export function extractDriveFileId(url: string): string | null {
-  if (!url) return null;
-  const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
-  return match ? match[1] : null;
+  return extractDriveIdFromUrl(url);
 }
 
 /**
@@ -51,80 +61,54 @@ export function getReceiptThumbnailUrl(url: string, size: number = 800): string 
   return url;
 }
 
+function getOptionalProxyHeaders(): Record<string, string> | undefined {
+  const token = getServerProxyToken();
+  return token ? { 'x-cashflow-proxy-token': token } : undefined;
+}
+
 /**
- * Downloads a receipt file directly with the standardized claim file name.
+ * Downloads a single receipt file directly with the standardized claim file name.
  */
-export async function downloadReceiptFile(url: string, desiredFilename: string) {
-  if (!url) return;
+export async function downloadReceiptFile(url: string, desiredFilename: string): Promise<boolean> {
+  if (!url) return false;
 
   try {
-    // 1. Data URLs (base64)
-    if (url.startsWith('data:')) {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = desiredFilename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      return;
-    }
-
-    // 2. Google Drive URLs
-    const fileId = extractDriveFileId(url);
-    const downloadUrl = fileId
-      ? `https://drive.google.com/uc?export=download&id=${fileId}`
-      : url;
-
-    // Fetch as blob to enforce custom clean filename
-    try {
-      const response = await fetch(downloadUrl);
-      if (response.ok) {
-        const blob = await response.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = desiredFilename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-        return;
-      }
-    } catch {
-      // CORS or network error, fallback to direct anchor or window.open
-    }
-
-    // Fallback: direct anchor download
-    const a = document.createElement('a');
-    a.href = downloadUrl;
-    a.target = '_blank';
-    a.download = desiredFilename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    const file = await fetchReceiptBytes(
+      { url, filename: desiredFilename },
+      { proxyHeaders: getOptionalProxyHeaders() }
+    );
+    const copy = new Uint8Array(file.data.byteLength);
+    copy.set(file.data);
+    const blob = new Blob([copy.buffer], { type: file.mimeType || 'application/octet-stream' });
+    triggerBrowserBlobDownload(blob, file.filename);
+    return true;
   } catch (err) {
     console.error('Download error:', err);
-    window.open(url, '_blank');
+    const isDrive = Boolean(extractDriveFileId(url));
+    if (!isDrive) {
+      // Non-Drive external URL may block fetch via CORS; fall back to opening directly.
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return true;
+    }
+    const message = err instanceof Error ? err.message : 'Unable to download receipt';
+    toast.error(`Download failed: ${message}`);
+    return false;
   }
 }
 
 /**
- * Downloads a batch of receipts sequentially with an optional progress callback.
+ * Downloads a batch of receipts in one shot (bundled as a single ZIP archive when multiple receipts are selected).
  */
 export async function downloadReceiptBatch(
-  items: Array<{ url: string; filename: string }>,
-  onProgress?: (current: number, total: number) => void
-): Promise<void> {
-  const total = items.length;
-  for (let i = 0; i < total; i++) {
-    const item = items[i];
-    onProgress?.(i + 1, total);
-    await downloadReceiptFile(item.url, item.filename);
-    // Pause briefly between downloads to prevent browser throttling
-    if (i < total - 1) {
-      await new Promise((r) => setTimeout(r, 450));
-    }
-  }
+  items: ReceiptDownloadItem[],
+  onProgress?: (current: number, total: number) => void,
+  options?: Omit<BatchDownloadOptions, 'onProgress' | 'proxyHeaders'>
+): Promise<BatchDownloadResult> {
+  return downloadReceiptBatchArchive(items, {
+    ...options,
+    onProgress,
+    proxyHeaders: getOptionalProxyHeaders(),
+  });
 }
 
 /**

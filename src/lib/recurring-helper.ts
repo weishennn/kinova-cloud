@@ -2,6 +2,7 @@ import { addUnifiedRow } from '@/hooks/useSheets';
 import { getLocalMonthString, getDaysInMonth } from './date-helper';
 import { saveSettingWithCloudSync } from './cloud-settings-sync';
 import { normalizeToCanonicalCategory } from './canonical-categories';
+import { isRecordTombstoned } from './data-integrity';
 
 export interface CommitmentRateHistory {
   effectiveFrom: string; // 'YYYY-MM'
@@ -246,7 +247,10 @@ export function isTransactionMatchingCommitment(
 export async function checkAndAutoRecordCommitments(
   commitments: RecurringCommitment[],
   transactions: RecurringTransactionLike[],
-  onRecordSuccess: (commitmentName: string, amount: number, date: string) => void
+  onRecordSuccess: (commitmentName: string, amount: number, date: string) => void,
+  options?: {
+    onRowAdded?: (sheetName: string, rowData: Record<string, unknown>) => void;
+  }
 ): Promise<RecurringCommitment[]> {
   // Safety guard: NEVER auto-record when in test mode or if empty
   if (!commitments || commitments.length === 0) return [];
@@ -295,23 +299,47 @@ export async function checkAndAutoRecordCommitments(
     }
 
     const recordDate = `${currentMonthStr}-${String(effectiveDueDay).padStart(2, '0')}`;
+    const txId = `tx_rec_${String(c.id).replace(/[^A-Za-z0-9_-]/g, '_')}_${currentMonthStr}`;
+    if (isRecordTombstoned(txId)) {
+      if (c.lastAutoRecordedMonth !== currentMonthStr) {
+        updatedList[i] = { ...c, lastAutoRecordedMonth: currentMonthStr };
+        hasChanges = true;
+      }
+      continue;
+    }
+
+    const rowData: Record<string, unknown> = {
+      // Stable IDs make concurrent devices and offline retries converge on
+      // one monthly record instead of appending a duplicate payment.
+      Id: txId,
+      id: txId,
+      Date: recordDate,
+      date: recordDate,
+      Type: 'Expense',
+      type: 'expense',
+      Category: c.category,
+      category: c.category,
+      SubCategory: c.subCategory || 'Monthly Commitment',
+      subCategory: c.subCategory || 'Monthly Commitment',
+      Description: c.name,
+      description: c.name,
+      Amount: rateForThisMonth,
+      amount: rateForThisMonth,
+      Currency: 'MYR',
+      currency: 'MYR',
+      TripTag: '',
+      tripTag: '',
+      ReceiptUrl: '',
+      receiptUrl: '',
+      Notes: `[Recurring:${c.id}] Monthly recurring commitment (Due ${c.dayOfMonth}th)`,
+      notes: `[Recurring:${c.id}] Monthly recurring commitment (Due ${c.dayOfMonth}th)`,
+      _month: currentMonthStr,
+      _rowIndex: 2,
+    };
 
     try {
-      await addUnifiedRow(currentMonthStr, {
-        // Stable IDs make concurrent devices and offline retries converge on
-        // one monthly record instead of appending a duplicate payment.
-        Id: `tx_rec_${String(c.id).replace(/[^A-Za-z0-9_-]/g, '_')}_${currentMonthStr}`,
-        Date: recordDate,
-        Type: 'Expense',
-        Category: c.category,
-        SubCategory: c.subCategory || 'Monthly Commitment',
-        Description: c.name,
-        Amount: rateForThisMonth,
-        Currency: 'MYR',
-        TripTag: '',
-        ReceiptUrl: '',
-        Notes: `[Recurring:${c.id}] Monthly recurring commitment (Due ${c.dayOfMonth}th)`,
-      });
+      await addUnifiedRow(currentMonthStr, rowData);
+      options?.onRowAdded?.(currentMonthStr, rowData);
 
       updatedList[i] = { ...c, lastAutoRecordedMonth: currentMonthStr };
       hasChanges = true;

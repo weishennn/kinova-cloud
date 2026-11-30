@@ -27,6 +27,11 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-hairline: var(--hairline);
+  --color-volt: var(--volt);
+  --color-volt-fg: var(--volt-fg);
+  --color-coral: var(--coral);
+  --color-amber: var(--amber);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -35,88 +40,71 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Warm Alabaster & Deep Jade in light mode; Obsidian Vault & Luminous Jade in dark mode. */
-:root {
-  --background: #F5F4EF;
-  --foreground: #121417;
-  --card: #FFFFFF;
-  --card-foreground: #121417;
-  --primary: #0D6E52;
-  --primary-foreground: #FFFFFF;
-  --secondary: #ECEAE2;
-  --secondary-foreground: #121417;
-  --destructive: #C23B38;
-  --destructive-foreground: #FFFFFF;
-  --muted: #ECEAE2;
-  --muted-foreground: #5D636A;
-  --accent: #E6F3EE;
-  --accent-foreground: #094D39;
-  --popover: #FFFFFF;
-  --popover-foreground: #121417;
-  --border: rgba(18, 20, 23, 0.085);
-  --input: rgba(18, 20, 23, 0.12);
-  --ring: #0D6E52;
-  --radius: 0.875rem;
-  --chart-1: #0D6E52;
-  --chart-2: #B8862D;
-  --chart-3: #C23B38;
-  --chart-4: #1F6F8B;
-  --chart-5: #5D636A;
-}
-
-/* Explicit light and dark theme tokens for system and user-selected modes. */
+/* KINOVA MONOLITH: Alabaster Paper & Electric Cobalt in light mode; Pitch Black OLED & Acid Lime in dark mode. */
+:root,
 .light {
-  --background: #F5F4EF;
-  --foreground: #121417;
+  --background: #FAF9F6;
+  --foreground: #0A0A0A;
   --card: #FFFFFF;
-  --card-foreground: #121417;
-  --primary: #0D6E52;
+  --card-foreground: #0A0A0A;
+  --primary: #1D4ED8;
   --primary-foreground: #FFFFFF;
-  --secondary: #ECEAE2;
-  --secondary-foreground: #121417;
-  --destructive: #C23B38;
+  --secondary: #EFECE6;
+  --secondary-foreground: #0A0A0A;
+  --destructive: #FF3B30;
   --destructive-foreground: #FFFFFF;
-  --muted: #ECEAE2;
-  --muted-foreground: #5D636A;
-  --accent: #E6F3EE;
-  --accent-foreground: #094D39;
+  --muted: #EFECE6;
+  --muted-foreground: #666660;
+  --accent: #E8EEFF;
+  --accent-foreground: #1E3A8A;
   --popover: #FFFFFF;
-  --popover-foreground: #121417;
-  --border: rgba(18, 20, 23, 0.085);
-  --input: rgba(18, 20, 23, 0.12);
-  --ring: #0D6E52;
-  --chart-1: #0D6E52;
-  --chart-2: #B8862D;
-  --chart-3: #C23B38;
-  --chart-4: #1F6F8B;
-  --chart-5: #5D636A;
+  --popover-foreground: #0A0A0A;
+  --border: rgba(10, 10, 10, 0.1);
+  --hairline: rgba(10, 10, 10, 0.09);
+  --input: rgba(10, 10, 10, 0.14);
+  --ring: #1D4ED8;
+  --volt: #1D4ED8;
+  --volt-fg: #FFFFFF;
+  --coral: #FF3B30;
+  --amber: #D97706;
+  --radius: 0.875rem;
+  --chart-1: #1D4ED8;
+  --chart-2: #D97706;
+  --chart-3: #FF3B30;
+  --chart-4: #0284C7;
+  --chart-5: #666660;
 }
 
 .dark {
-  --background: #090B0D;
-  --foreground: #F4F4F1;
-  --card: #111418;
-  --card-foreground: #F4F4F1;
-  --primary: #2DD4A0;
-  --primary-foreground: #071913;
-  --secondary: #171B21;
-  --secondary-foreground: #F4F4F1;
-  --destructive: #F06A66;
+  --background: #000000;
+  --foreground: #FFFFFF;
+  --card: #0D0D0D;
+  --card-foreground: #FFFFFF;
+  --primary: #D2FF28;
+  --primary-foreground: #000000;
+  --secondary: #161616;
+  --secondary-foreground: #FFFFFF;
+  --destructive: #FF453A;
   --destructive-foreground: #FFFFFF;
-  --muted: #171B21;
-  --muted-foreground: #969EA8;
-  --accent: #13251F;
-  --accent-foreground: #6EE7C0;
-  --popover: #111418;
-  --popover-foreground: #F4F4F1;
-  --border: rgba(255, 255, 255, 0.08);
-  --input: rgba(255, 255, 255, 0.11);
-  --ring: #2DD4A0;
-  --chart-1: #2DD4A0;
-  --chart-2: #E5B85C;
-  --chart-3: #F06A66;
-  --chart-4: #60A5FA;
-  --chart-5: #969EA8;
+  --muted: #161616;
+  --muted-foreground: #8E8E93;
+  --accent: #1A1F0A;
+  --accent-foreground: #D2FF28;
+  --popover: #0D0D0D;
+  --popover-foreground: #FFFFFF;
+  --border: rgba(255, 255, 255, 0.12);
+  --hairline: rgba(255, 255, 255, 0.11);
+  --input: rgba(255, 255, 255, 0.14);
+  --ring: #D2FF28;
+  --volt: #D2FF28;
+  --volt-fg: #000000;
+  --coral: #FF453A;
+  --amber: #FFB800;
+  --chart-1: #D2FF28;
+  --chart-2: #FFB800;
+  --chart-3: #FF453A;
+  --chart-4: #38BDF8;
+  --chart-5: #8E8E93;
 }
 
 html,
@@ -125,6 +113,11 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  overflow-x: hidden;
+  touch-action: manipulation;
 }
 
 /* Custom scrollbar */
@@ -155,9 +148,95 @@ body.modal-open {
   overscroll-behavior: none !important;
 }
 
-body.modal-open nav[aria-label="Mobile Bottom Navigation"] {
+body.modal-open nav[aria-label="Mobile Bottom Navigation"],
+body.modal-open nav[aria-label="Primary mobile navigation"] {
   display: none !important;
   pointer-events: none !important;
+}
+
+/* KINOVA MONOLITH Full-Bleed Mobile-First Primitives */
+.monolith-page {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-top: max(0.25rem, env(safe-area-inset-top));
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 640px) {
+  .monolith-page {
+    padding-inline: 1.5rem;
+    padding-top: 1.25rem;
+    padding-bottom: 3.5rem;
+  }
+}
+
+.monolith-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.25rem;
+  border-radius: 9999px;
+  background-color: var(--volt);
+  color: var(--volt-fg);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 120ms ease, opacity 150ms ease;
+}
+
+.monolith-btn-primary:active {
+  transform: scale(0.95);
+}
+
+.monolith-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Stealth Privacy Blur Mode (Press & Hold / Tap to peek on mobile) */
+html[data-stealth='true'] .kinova-money {
+  filter: blur(9px);
+  user-select: none;
+  transition: filter 150ms ease;
+}
+
+html[data-stealth='true'] .kinova-money:hover,
+html[data-stealth='true'] .kinova-money:active {
+  filter: blur(0px);
+}
+
+/* Tactile 30px Thumb Slider */
+.monolith-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--hairline);
+  outline: none;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.monolith-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: var(--volt);
+  border: 3px solid var(--background);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease;
+}
+
+.monolith-slider::-webkit-slider-thumb:active {
+  transform: scale(1.18);
 }
 
 /* Ensure native date inputs never overflow container on iOS Safari */

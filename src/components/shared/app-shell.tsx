@@ -7,10 +7,11 @@ import { motion, useMotionValue, useMotionValueEvent, useTransform, animate } fr
 import { Sparkles } from 'lucide-react';
 import { RecordPaymentModal } from './record-modal';
 import { EditInstallmentModal } from './edit-installment-modal';
+import { AutoRecordScheduler } from './auto-record-scheduler';
 import { AppHeader } from './app-header';
 import { ConfirmDialog } from './confirm-dialog';
 import { useCloudSettingsSync } from '@/hooks/useCloudSettingsSync';
-import { FloatingDock } from '@/components/money-cockpit/floating-dock';
+import { MobileDock } from '@/components/monolith/mobile-dock';
 import { RECEIPT_PRICE_SEARCH_PATH } from '@/lib/receipt-price-search-route';
 import { ReceiptPriceSearch } from './receipt-price-search';
 import { useAppStore } from '@/stores/app-store';
@@ -291,7 +292,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (!isKinovaAIOpen) return;
     const themeColorMetas = Array.from(document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'));
     const previousColors = themeColorMetas.map((meta) => [meta, meta.getAttribute('content')] as const);
-    themeColorMetas.forEach((meta) => meta.setAttribute('content', '#090B0D'));
+    themeColorMetas.forEach((meta) => meta.setAttribute('content', '#000000'));
     return () => {
       previousColors.forEach(([meta, color]) => {
         if (color === null) meta.removeAttribute('content');
@@ -458,10 +459,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Mobile Bottom Navigation (hidden on desktop) */}
-        {!isReceiptPriceSearchPage && <FloatingDock />}
+        {!isReceiptPriceSearchPage && <MobileDock />}
       </motion.div>
 
-      {/* Global Modals */}
+      {/* Global Modals & Background Schedulers */}
+      <AutoRecordScheduler />
       <RecordPaymentModal />
       <EditInstallmentModal />
       <ConfirmDialog />

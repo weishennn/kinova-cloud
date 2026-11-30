@@ -17,7 +17,8 @@ import {
   formatClaimFileName, 
   downloadReceiptFile, 
   deleteDriveReceipt, 
-  extractDriveFileId 
+  extractDriveFileId,
+  getReceiptThumbnailUrl,
 } from '@/lib/claim-helper';
 import {
   LHDN_TAX_CATEGORIES,
@@ -37,6 +38,7 @@ import { SETTINGS_UPDATED_EVENT } from '@/lib/cloud-settings-sync';
 import { ClaimsCalendar } from '@/components/invoices/claims-calendar';
 import { 
   DateRangeDownloadModal, 
+  DateRangePreset,
   InvoiceItem 
 } from '@/components/invoices/date-range-download-modal';
 import { AttachReceiptModal } from '@/components/invoices/attach-receipt-modal';
@@ -82,6 +84,7 @@ export default function InvoicesPage() {
   const [isRangeModalOpen, setIsRangeModalOpen] = useState(false);
   const [rangeModalFrom, setRangeModalFrom] = useState<string | undefined>(undefined);
   const [rangeModalTo, setRangeModalTo] = useState<string | undefined>(undefined);
+  const [rangeModalPreset, setRangeModalPreset] = useState<DateRangePreset>(null);
   const [rangeTaxOnly, setRangeTaxOnly] = useState(false);
 
   // Single delete confirmation state
@@ -230,35 +233,7 @@ export default function InvoicesPage() {
     return deduplicated.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }, [rawInvoicesData, transactions]);
 
-  // Filtered by search and vault tax filter
-  const filteredInvoices = useMemo(() => {
-    let list = allInvoices;
-    if (vaultFilter === 'tax') {
-      list = list.filter((inv) => {
-        if (inv.txId && txTaxReliefMap.has(inv.txId)) return true;
-        return Boolean(
-          getTransactionTaxRelief({
-            type: 'expense',
-            description: inv.title,
-            category: inv.vendor,
-            subCategory: '',
-            notes: '',
-          })
-        );
-      });
-    }
-    if (!searchQuery.trim()) return list;
-    const q = searchQuery.toLowerCase();
-    return list.filter(inv =>
-      inv.title.toLowerCase().includes(q) ||
-      inv.vendor.toLowerCase().includes(q) ||
-      inv.date.includes(q)
-    );
-  }, [allInvoices, searchQuery, vaultFilter, txTaxReliefMap]);
-
-  // Tax-only invoices for DateRangeDownloadModal when triggered from Tax tab
-  const modalInvoices = useMemo(() => {
-    if (!rangeTaxOnly) return allInvoices;
+  const taxOnlyInvoices = useMemo(() => {
     return allInvoices.filter((inv) => {
       if (inv.txId && txTaxReliefMap.has(inv.txId)) return true;
       return Boolean(
@@ -271,12 +246,35 @@ export default function InvoicesPage() {
         })
       );
     });
-  }, [allInvoices, rangeTaxOnly, txTaxReliefMap]);
+  }, [allInvoices, txTaxReliefMap]);
+
+  // Filtered by search and vault tax filter
+  const filteredInvoices = useMemo(() => {
+    const list = vaultFilter === 'tax' ? taxOnlyInvoices : allInvoices;
+    if (!searchQuery.trim()) return list;
+    const q = searchQuery.toLowerCase();
+    return list.filter(inv =>
+      inv.title.toLowerCase().includes(q) ||
+      inv.vendor.toLowerCase().includes(q) ||
+      inv.date.includes(q)
+    );
+  }, [allInvoices, taxOnlyInvoices, searchQuery, vaultFilter]);
+
+  // Tax-only invoices for DateRangeDownloadModal when triggered from Tax tab
+  const modalInvoices = useMemo(() => {
+    return rangeTaxOnly ? taxOnlyInvoices : allInvoices;
+  }, [allInvoices, taxOnlyInvoices, rangeTaxOnly]);
 
   // Open Range modal with optional prefilled dates
-  const handleOpenRangeDownload = (from?: string, to?: string, taxOnly = false) => {
+  const handleOpenRangeDownload = (
+    from?: string,
+    to?: string,
+    taxOnly = false,
+    preset: DateRangePreset = null
+  ) => {
     setRangeModalFrom(from);
     setRangeModalTo(to);
+    setRangeModalPreset(preset);
     setRangeTaxOnly(taxOnly);
     setIsRangeModalOpen(true);
   };
@@ -527,7 +525,6 @@ export default function InvoicesPage() {
           {/* Download by Date Range Button */}
           <motion.div variants={headerButtonVariants}>
             <motion.button
-              whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => handleOpenRangeDownload(undefined, undefined, false)}
               className="cockpit-secondary-action"
@@ -540,7 +537,6 @@ export default function InvoicesPage() {
 
           <motion.div variants={headerButtonVariants}>
             <motion.button
-              whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
               onClick={() => {
                 setPreselectedAttachTxId(null);
@@ -1722,36 +1718,30 @@ export default function InvoicesPage() {
               className="space-y-6"
             >
               {/* Upload Drop Zone Card */}
-              <motion.div
-                whileHover="hover"
+              <div
                 onClick={() => {
                   if (!isUploading) {
                     setPreselectedAttachTxId(null);
                     fileInputRef.current?.click();
                   }
                 }}
-                className="group relative flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-200 dark:border-zinc-800/60 bg-white/90 dark:bg-zinc-900/30 backdrop-blur-sm py-10 transition-all hover:border-emerald-500/40 hover:bg-emerald-500/5 overflow-hidden"
+                className="group relative flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-200 dark:border-zinc-800/60 bg-white/90 dark:bg-zinc-900/30 backdrop-blur-sm py-10 transition-all active:scale-[0.99] hover:border-emerald-500/40 hover:bg-emerald-500/5 overflow-hidden"
               >
                 {/* Subtle particle/sparkle effect background on hover */}
                 <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-500/10 via-transparent to-transparent" />
                 
-                <motion.div 
-                  variants={{
-                    hover: { y: [0, -6, 0], transition: { duration: 1.5, repeat: Infinity, ease: "easeInOut" } }
-                  }}
-                  className="mb-4 rounded-2xl bg-slate-100 dark:bg-zinc-800/80 p-4 transition-transform group-hover:scale-110 shadow-lg shadow-black/20 ring-1 ring-white/5"
-                >
+                <div className="mb-4 rounded-2xl bg-slate-100 dark:bg-zinc-800/80 p-4 transition-transform shadow-lg shadow-black/20 ring-1 ring-white/5">
                   {isUploading ? (
                     <Loader2 className="h-8 w-8 text-emerald-800 dark:text-emerald-400 animate-spin" />
                   ) : (
                     <UploadCloud className="h-8 w-8 text-emerald-800 dark:text-emerald-400" />
                   )}
-                </motion.div>
+                </div>
                 <h3 className="text-sm font-bold text-slate-950 dark:text-white relative z-10">Tap to upload receipt or invoice</h3>
                 <p className="mt-1.5 text-xs text-slate-500 dark:text-zinc-400 relative z-10">
                   Files are automatically named with date and saved to Google Drive
                 </p>
-              </motion.div>
+              </div>
 
               {/* Search bar, Tax Filter Pill & Range Download Action */}
               <div className="flex flex-wrap items-center gap-3">
@@ -1793,14 +1783,24 @@ export default function InvoicesPage() {
                 </div>
 
                 <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => handleOpenRangeDownload(undefined, undefined, vaultFilter === 'tax')}
                   className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-white/90 dark:bg-zinc-900/80 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white border border-slate-200 dark:border-zinc-800/80 backdrop-blur-sm text-xs font-semibold transition-all shadow-sm cursor-pointer"
                 >
                   <CalendarIcon className="h-3.5 w-3.5 text-emerald-800 dark:text-emerald-400" />
                   <span>Filter by Date Range</span>
                 </motion.button>
+
+                {filteredInvoices.length > 0 && (
+                  <motion.button
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => handleOpenRangeDownload('', '', vaultFilter === 'tax', 'all')}
+                    className="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white dark:text-white text-xs font-bold transition-all shadow-sm cursor-pointer"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download All ({vaultFilter === 'tax' ? taxOnlyInvoices.length : allInvoices.length})</span>
+                  </motion.button>
+                )}
               </div>
 
               {/* Invoices Grid */}
@@ -1859,7 +1859,7 @@ export default function InvoicesPage() {
                         >
                           {inv.url.startsWith('data:image') || inv.url.includes('google.com') || inv.url.match(/\.(jpeg|jpg|gif|png|webp)$/i) ? (
                             <img
-                              src={inv.url}
+                              src={getReceiptThumbnailUrl(inv.url, 600)}
                               alt={inv.title}
                               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
                               onError={(e) => {
@@ -1876,7 +1876,7 @@ export default function InvoicesPage() {
                           )}
                           
                           <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-300 backdrop-blur-[2px]">
-                            <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+                            <motion.div whileTap={{ scale: 0.9 }}>
                               <Eye className="h-7 w-7 text-slate-950 dark:text-white drop-shadow-md" />
                             </motion.div>
                           </div>
@@ -1945,6 +1945,7 @@ export default function InvoicesPage() {
         invoices={modalInvoices}
         initialFrom={rangeModalFrom}
         initialTo={rangeModalTo}
+        initialPreset={rangeModalPreset}
       />
 
       {/* Attach Receipt to Transaction Modal */}
@@ -2025,8 +2026,7 @@ export default function InvoicesPage() {
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.97 }}
                   type="button"
                   onClick={() => setInvoiceToDelete(null)}
                   disabled={isDeletingSingle}
@@ -2036,8 +2036,7 @@ export default function InvoicesPage() {
                 </motion.button>
 
                 <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.97 }}
                   type="button"
                   onClick={handleConfirmSingleDelete}
                   disabled={isDeletingSingle}
@@ -2099,7 +2098,6 @@ export default function InvoicesPage() {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <motion.button
-                    whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => downloadReceiptFile(selectedPreview.url, selectedPreview.filename)}
                     className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white dark:text-white text-xs font-bold transition-colors cursor-pointer shadow-lg"
@@ -2108,7 +2106,6 @@ export default function InvoicesPage() {
                     <span>Download</span>
                   </motion.button>
                   <motion.a
-                    whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     href={selectedPreview.url}
                     target="_blank"
@@ -2119,7 +2116,6 @@ export default function InvoicesPage() {
                     <ExternalLink className="h-4 w-4" />
                   </motion.a>
                   <motion.button
-                    whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => setSelectedPreview(null)}
                     className="p-2 rounded-xl text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800/80 hover:border-slate-300 dark:hover:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-all shadow-sm ml-1"
@@ -2131,7 +2127,7 @@ export default function InvoicesPage() {
 
               <div className="flex-1 flex items-center justify-center p-2 sm:p-4 bg-white dark:bg-zinc-950 overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] min-h-0">
                 <img
-                  src={selectedPreview.url}
+                  src={getReceiptThumbnailUrl(selectedPreview.url, 1200)}
                   alt={selectedPreview.title}
                   className="max-h-[calc(100dvh-8rem)] w-auto object-contain rounded-xl drop-shadow-2xl"
                 />

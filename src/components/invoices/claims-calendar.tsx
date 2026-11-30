@@ -5,10 +5,10 @@ import ReactDOM from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft, ChevronRight, Calendar as CalendarIcon,
-  Receipt, Download, ExternalLink, X, Eye, FileText, CheckCircle2, AlertCircle, ArrowDownRight, ArrowUpRight, Plus
+  Receipt, Download, ExternalLink, X, Eye, FileText, CheckCircle2, AlertCircle, ArrowDownRight, ArrowUpRight, Plus, Loader2
 } from 'lucide-react';
 import { Transaction } from '@/hooks/useTransactions';
-import { formatClaimFileName, downloadReceiptFile, getReceiptThumbnailUrl } from '@/lib/claim-helper';
+import { formatClaimFileName, downloadReceiptFile, downloadReceiptBatch, getReceiptThumbnailUrl } from '@/lib/claim-helper';
 import { toast } from 'sonner';
 import { TransactionDetailModal } from '@/components/shared/transaction-detail-modal';
 import { useAppStore } from '@/stores/app-store';
@@ -35,6 +35,8 @@ interface ClaimsCalendarProps {
 export function ClaimsCalendar({ transactions, invoices = [], onOpenRangeDownload }: ClaimsCalendarProps) {
   const { setQuickAddOpen, setEditTransaction, selectedMonth: globalMonth, setSelectedMonth: setGlobalMonth } = useAppStore();
   const [previewItem, setPreviewItem] = useState<{ url: string; title: string; filename: string } | null>(null);
+  const [isDownloadingAll, setIsDownloadingAll] = useState(false);
+  const [downloadAllProgress, setDownloadAllProgress] = useState<{ current: number; total: number } | null>(null);
   useLockBodyScroll(Boolean(previewItem));
 
   // Initialize to globalMonth if valid
@@ -246,17 +248,39 @@ export function ClaimsCalendar({ transactions, invoices = [], onOpenRangeDownloa
   };
 
   const handleDownloadAllMonthClaims = async () => {
+    if (isDownloadingAll) return;
     if (monthlyMetrics.allClaimItems.length === 0) {
       toast.info('No receipt attachments in this month to download');
       return;
     }
-    toast.info(`Downloading ${monthlyMetrics.allClaimItems.length} receipts for claims...`);
-    for (const item of monthlyMetrics.allClaimItems) {
-      await downloadReceiptFile(item.url, item.filename);
-      // Small pause between downloads
-      await new Promise((r) => setTimeout(r, 400));
+
+    setIsDownloadingAll(true);
+    setDownloadAllProgress({ current: 0, total: monthlyMetrics.allClaimItems.length });
+    try {
+      const result = await downloadReceiptBatch(
+        monthlyMetrics.allClaimItems,
+        (current, total) => setDownloadAllProgress({ current, total }),
+        { zipFilename: `Kinova_Claims_${currentMonthKey}.zip` }
+      );
+
+      if (result.failedCount > 0) {
+        toast.warning(
+          `Downloaded ${result.succeededCount} of ${result.total} receipts (${result.failedCount} failed).`
+        );
+      } else {
+        toast.success(
+          result.mode === 'zip'
+            ? `Downloaded ${result.succeededCount} monthly receipts in one ZIP! 🚀`
+            : `Downloaded monthly claim receipt! 🚀`
+        );
+      }
+    } catch (err: any) {
+      console.error('Monthly batch download error:', err);
+      toast.error('Failed to download receipts: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setIsDownloadingAll(false);
+      setDownloadAllProgress(null);
     }
-    toast.success('All monthly claim receipts downloaded! 🚀');
   };
 
   return (
@@ -376,11 +400,25 @@ export function ClaimsCalendar({ transactions, invoices = [], onOpenRangeDownloa
                 <button
                   type="button"
                   onClick={handleDownloadAllMonthClaims}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white dark:text-white text-xs font-semibold shadow-md transition-all cursor-pointer"
-                  title="Download all claim receipts for this month"
+                  disabled={isDownloadingAll}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-60 text-white dark:text-white text-xs font-semibold shadow-md transition-all cursor-pointer"
+                  title="Download all claim receipts for this month as a ZIP"
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Download All</span>
+                  {isDownloadingAll ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span>
+                        {downloadAllProgress
+                          ? `${downloadAllProgress.current}/${downloadAllProgress.total}...`
+                          : 'Packing...'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-3.5 w-3.5" />
+                      <span>Download All</span>
+                    </>
+                  )}
                 </button>
               )}
             </div>

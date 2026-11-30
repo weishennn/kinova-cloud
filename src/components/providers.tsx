@@ -12,7 +12,7 @@ function ThemeSurfaceSync() {
 
   useEffect(() => {
     const isDark = resolvedTheme === 'dark';
-    const bg = isDark ? '#090d16' : '#f7f7fc';
+    const bg = isDark ? '#000000' : '#FAF9F6';
     document.documentElement.style.backgroundColor = bg;
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
     document.body.style.backgroundColor = bg;

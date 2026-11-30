@@ -33,6 +33,7 @@ import { acquireSubmitLock, releaseSubmitLock } from '@/lib/submit-lock';
 import { buildTransactionBaseRecord } from '@/lib/conflict-policy';
 import { compressImageFile } from '@/lib/image-compressor';
 import {
+  buildInstallmentTransactionId,
   calculateInstallmentPlan,
   INSTALLMENT_PRESET_MONTHS,
   MAX_INSTALLMENT_MONTHS,
@@ -178,6 +179,7 @@ export function RecordPaymentModal() {
   const [hasInterest, setHasInterest] = useState(false);
   const [installmentInterestRate, setInstallmentInterestRate] = useState('0');
   const [firstPaymentDate, setFirstPaymentDate] = useState<string>('');
+  const [installmentAutoRecord, setInstallmentAutoRecord] = useState(true);
 
   // Whenever modal opens afresh without an edit transaction or shortcut draft, guarantee it defaults to current local date
   useEffect(() => {
@@ -1506,7 +1508,13 @@ export function RecordPaymentModal() {
     }
 
     // Optimistic UI + local SWR cache update so transaction appears instantly (<10ms)
-    const tempId = `tx_${Date.now()}`;
+    const isNewInstallmentPlan = Boolean(
+      type === 'Expense' && isInstallment && installmentPlan && installmentPlan.schedule.length > 0 && !editTransaction
+    );
+    const installmentPlanId = isNewInstallmentPlan ? `plan_${Date.now()}` : '';
+    const tempId = isNewInstallmentPlan
+      ? buildInstallmentTransactionId(installmentPlanId, 1)
+      : `tx_${Date.now()}`;
     const optimisticRow = {
       Id: tempId,
       id: tempId,
@@ -1578,10 +1586,10 @@ export function RecordPaymentModal() {
     }
 
     // Register persistent installment plan immediately so UI reflects it right away
-    if (type === 'Expense' && isInstallment && installmentPlan && installmentPlan.schedule.length > 0 && !editTransaction) {
+    if (isNewInstallmentPlan && installmentPlan) {
       const lastItem = installmentPlan.schedule[installmentPlan.schedule.length - 1];
       upsertSavedInstallmentPlan({
-        id: `plan_${Date.now()}`,
+        id: installmentPlanId,
         name: (description || category).trim(),
         category,
         currency: transactionCurrency,
@@ -1592,7 +1600,7 @@ export function RecordPaymentModal() {
         totalPayable: installmentPlan.totalPayable,
         startDate: effectiveInstallmentStart,
         endDate: lastItem ? lastItem.month : '',
-        autoRecord: false,
+        autoRecord: installmentAutoRecord,
         tripTag,
         notes: finalNotes,
       });
@@ -1620,6 +1628,7 @@ export function RecordPaymentModal() {
     setCustomInstallmentMonths('');
     setHasInterest(false);
     setInstallmentInterestRate('0');
+    setInstallmentAutoRecord(true);
     removeReceipt();
     setQuickAddOpen(false);
 
@@ -1642,7 +1651,7 @@ export function RecordPaymentModal() {
       if (isFutureInstallment) {
         toast.success(`Installment plan for "${description || category}" scheduled! First payment due on ${targetDate}.`, toastOptions);
       } else {
-        toast.success(`Installment 1/${installmentMonths} (${pendingCurrency} ${targetAmount.toFixed(2)}) recorded! Future months will be tracked month-by-month.`, toastOptions);
+        toast.success(`Installment 1/${effectiveInstallmentMonths} (${pendingCurrency} ${targetAmount.toFixed(2)}) recorded! ${installmentAutoRecord ? 'Future months will auto-record on due dates.' : 'Future months will be tracked manually.'}`, toastOptions);
       }
     } else if (savedTaxCat) {
       if (receiptQueued) {
@@ -2103,7 +2112,6 @@ export function RecordPaymentModal() {
                   <motion.button
                     key={cat.name}
                     type="button"
-                    whileHover={{ scale: 1.04 }}
                     whileTap={{ scale: 0.96 }}
                     transition={{ type: 'spring' as const, stiffness: 400, damping: 25 }}
                     onClick={() => handleCategoryChange(cat.name)}
@@ -2470,6 +2478,33 @@ export function RecordPaymentModal() {
                           />
                         </div>
                       )}
+
+                      <div className="flex items-center justify-between pt-1">
+                        <div>
+                          <span className="text-[11px] font-semibold text-slate-800 dark:text-zinc-200 block">
+                            Auto-Record Monthly on Due Date
+                          </span>
+                          <span className="text-[10px] text-slate-500 dark:text-zinc-400">
+                            Automatically logs future installments when each monthly date arrives
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={installmentAutoRecord}
+                          onClick={() => setInstallmentAutoRecord((prev) => !prev)}
+                          aria-label="Auto-record monthly installments"
+                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                            installmentAutoRecord ? 'bg-amber-500' : 'bg-slate-300 dark:bg-zinc-700'
+                          }`}
+                        >
+                          <span
+                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ${
+                              installmentAutoRecord ? 'translate-x-4' : 'translate-x-0'
+                            }`}
+                          />
+                        </button>
+                      </div>
                     </div>
 
                     {/* Live Calculation Preview Card */}
@@ -2499,7 +2534,9 @@ export function RecordPaymentModal() {
                           </span>
                         </div>
                         <p className="text-[10px] text-slate-600 dark:text-zinc-400 italic pt-0.5">
-                          ✨ Month 1 will be recorded now. Months 2 to {effectiveInstallmentMonths} will be scheduled across future month tabs in Google Sheets.
+                          {installmentAutoRecord
+                            ? `✨ Future months (2 to ${effectiveInstallmentMonths}) will auto-record automatically on each monthly due date.`
+                            : `✨ Manual mode: Month 1 will be recorded if due; future months won't auto-record.`}
                         </p>
                       </div>
                     )}
@@ -3214,8 +3251,7 @@ export function RecordPaymentModal() {
             {/* Submit Button */}
             <motion.button
               type="submit"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+              whileTap={{ scale: 0.97 }}
               transition={{ type: 'spring' as const, stiffness: 400, damping: 25 }}
               disabled={isSubmitting}
               className="relative sticky bottom-0 z-10 w-full min-h-[48px] flex items-center justify-center gap-2 rounded-2xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 py-3.5 font-bold text-white dark:text-white shadow-xl disabled:opacity-50 transition-all cursor-pointer text-base"

@@ -1197,7 +1197,7 @@ export default function InvestmentsPage() {
                   type="button"
                   disabled={isSyncingMoomoo}
                   onClick={() => handleSyncMoomoo(false)}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.97] text-white text-xs font-semibold shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation disabled:opacity-50"
+                  className="monolith-btn-primary !min-h-[38px] !px-4 text-xs disabled:opacity-50"
                   title="Later syncs check recent activity and update matching orders with Moomoo fee details."
                 >
                   {isSyncingMoomoo ? (
@@ -1211,7 +1211,7 @@ export default function InvestmentsPage() {
                   type="button"
                   disabled={isSyncingMoomoo}
                   onClick={() => handleSyncMoomoo(true)}
-                  className="min-h-[40px] px-3 py-2 rounded-xl border border-amber-500/40 bg-white/80 dark:bg-zinc-900/80 hover:bg-amber-50 dark:hover:bg-amber-950/30 active:scale-[0.97] text-amber-800 dark:text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation disabled:opacity-50"
+                  className="min-h-[38px] px-3.5 rounded-full border border-[var(--hairline)] bg-[var(--card)] active:scale-[0.97] text-foreground text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer touch-manipulation disabled:opacity-50"
                   title="Fetch full Moomoo history and restore returned orders that were previously deleted."
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${isSyncingMoomoo ? 'animate-spin' : ''}`} aria-hidden="true" />
@@ -1342,17 +1342,31 @@ export default function InvestmentsPage() {
         </div>
       )}
 
-      {/* Metric Cards Banner */}
-      <div className="flex items-center justify-between col-span-full">
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">Cost Basis Method:</span>
-          <div className="inline-flex rounded-xl bg-black/[0.04] dark:bg-white/[0.05] p-0.5 border border-black/[0.07] dark:border-white/[0.07] text-xs">
+      {/* KINOVA MONOLITH Portfolio Hero + Horizontal SwipeDeck */}
+      <section className="pt-2 pb-6 border-b border-[var(--hairline)] space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+              PORTFOLIO VALUE
+            </span>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold kinova-money"
+              style={{
+                backgroundColor: totalPnl >= 0 ? 'var(--volt)' : 'var(--coral)',
+                color: totalPnl >= 0 ? 'var(--volt-fg)' : '#FFFFFF',
+              }}
+            >
+              {totalReturnPercent >= 0 ? '+' : ''}{totalReturnPercent.toFixed(2)}%
+            </span>
+          </div>
+
+          <div className="inline-flex rounded-full bg-[var(--muted)] p-0.5 border border-[var(--hairline)] text-xs">
             <button
               type="button"
               onClick={() => setCostBasisMethod('fifo')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+              className={`px-3 py-1 rounded-full font-mono text-[11px] font-semibold cursor-pointer transition-colors ${
                 costBasisMethod === 'fifo'
-                  ? 'bg-card text-emerald-700 dark:text-emerald-400 shadow-sm font-semibold'
+                  ? 'bg-[var(--volt)] text-[var(--volt-fg)]'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -1361,136 +1375,100 @@ export default function InvestmentsPage() {
             <button
               type="button"
               onClick={() => setCostBasisMethod('weighted')}
-              className={`px-2.5 py-1 rounded-lg font-medium transition-all ${
+              className={`px-3 py-1 rounded-full font-mono text-[11px] font-semibold cursor-pointer transition-colors ${
                 costBasisMethod === 'weighted'
-                  ? 'bg-card text-emerald-700 dark:text-emerald-400 shadow-sm font-semibold'
+                  ? 'bg-[var(--volt)] text-[var(--volt-fg)]'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              Weighted Avg
+              Weighted
             </button>
           </div>
         </div>
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        {/* Total Market Value — Obsidian & Jade Atelier Feature Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          whileHover={{ y: -3 }}
-          transition={{ type: 'spring' as const, stiffness: 400, damping: 25 }}
-          className="p-4 sm:p-5 rounded-[20px] border border-emerald-500/25 bg-gradient-to-br from-[#0E1513] via-[#101C18] to-[#0A0F0D] text-[#F5F4EF] shadow-lg transition-colors"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] sm:text-xs uppercase tracking-wider text-emerald-300/80 font-semibold">Portfolio Value</span>
-            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-emerald-400/12 flex items-center justify-center text-emerald-400 border border-emerald-400/25">
-              <Activity className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2.5 sm:mt-3">
-            <div className="text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-[#F5F4EF] font-mono">
-              <AnimatedNumber value={totalMarketValue} animateOnMount />
-            </div>
-            <p className="text-[11px] text-[#9AA6A1] mt-1 font-medium truncate">Live market valuation</p>
-          </div>
-        </motion.div>
 
-        {/* Unrealized Return */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/40 backdrop-blur-xl shadow-lg hover:border-emerald-500/40 transition-colors specular-card"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] sm:text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">Unrealized P&L</span>
-            <div className={`h-7 w-7 sm:h-8 sm:w-8 rounded-xl flex items-center justify-center border ${
-              totalPnl >= 0 ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/20 shadow-sm' : 'bg-rose-500/10 text-rose-800 dark:text-rose-400 border-rose-500/20 shadow-sm'
-            }`}>
-              {totalPnl >= 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+        <div className="text-[44px] sm:text-[64px] leading-none font-bold font-mono tracking-[-0.04em] tabular-nums text-foreground kinova-money">
+          <AnimatedNumber value={totalMarketValue} animateOnMount />
+        </div>
+
+        {/* Horizontal Thumb-Swipe Telemetry Deck */}
+        <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pt-1">
+          {/* Unrealized P&L */}
+          <div className="snap-start shrink-0 w-[75vw] sm:w-[240px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              <span>Unrealized P&L</span>
+              {totalPnl >= 0 ? (
+                <TrendingUp className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
+              ) : (
+                <TrendingDown className="h-3.5 w-3.5 text-[var(--coral)]" />
+              )}
             </div>
-          </div>
-          <div className="mt-2.5 sm:mt-3">
-            <div className={`text-xl sm:text-2xl lg:text-3xl font-black tracking-tight font-mono ${
-              totalPnl >= 0 ? 'text-emerald-800 dark:text-emerald-400' : 'text-rose-800 dark:text-rose-400'
-            }`}>
+            <div
+              className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight kinova-money"
+              style={{ color: totalPnl >= 0 ? 'var(--volt)' : 'var(--coral)' }}
+            >
               <AnimatedNumber value={totalPnl} showPlus animateOnMount />
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-zinc-400 mt-1 font-medium truncate">
-              {totalReturnPercent >= 0 ? '+' : ''}{totalReturnPercent.toFixed(2)}% floating gain
+            <p className="text-[11px] font-mono text-muted-foreground truncate">
+              {totalReturnPercent >= 0 ? '+' : ''}{totalReturnPercent.toFixed(2)}% floating
             </p>
           </div>
-        </motion.div>
 
-        {/* Realized P&L (from all sales) */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/40 backdrop-blur-xl shadow-lg hover:border-emerald-500/40 transition-colors specular-card"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] sm:text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">Realized P&L</span>
-            <div className={`h-7 w-7 sm:h-8 sm:w-8 rounded-xl flex items-center justify-center border ${
-              (costBasisMethod === 'fifo' ? portfolioReport.totalRealizedPnLFifoMyr : portfolioReport.totalRealizedPnLWeightedMyr) >= 0 ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/20 shadow-sm' : 'bg-rose-500/10 text-rose-800 dark:text-rose-400 border-rose-500/20 shadow-sm'
-            }`}>
-              {(costBasisMethod === 'fifo' ? portfolioReport.totalRealizedPnLFifoMyr : portfolioReport.totalRealizedPnLWeightedMyr) >= 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-            </div>
-          </div>
-          <div className="mt-2.5 sm:mt-3">
-            <div className={`text-xl sm:text-2xl lg:text-3xl font-black tracking-tight font-mono ${
-              (costBasisMethod === 'fifo' ? portfolioReport.totalRealizedPnLFifoMyr : portfolioReport.totalRealizedPnLWeightedMyr) >= 0 ? 'text-emerald-800 dark:text-emerald-400' : 'text-rose-800 dark:text-rose-400'
-            }`}>
-              <AnimatedNumber value={portfolioReport.positions.length > 0 ? (costBasisMethod === 'fifo' ? portfolioReport.totalRealizedPnLFifoMyr : portfolioReport.totalRealizedPnLWeightedMyr) : totalRealizedPnl} showPlus animateOnMount />
-            </div>
-            <p className="text-[11px] text-slate-600 dark:text-zinc-400 mt-1 font-medium truncate">
-              Locked P&L ({costBasisMethod.toUpperCase()})
-            </p>
-          </div>
-        </motion.div>
+          {/* Realized P&L */}
+          {(() => {
+            const realizedVal =
+              portfolioReport.positions.length > 0
+                ? costBasisMethod === 'fifo'
+                  ? portfolioReport.totalRealizedPnLFifoMyr
+                  : portfolioReport.totalRealizedPnLWeightedMyr
+                : totalRealizedPnl;
+            return (
+              <div className="snap-start shrink-0 w-[75vw] sm:w-[240px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-2">
+                <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+                  <span>Realized P&L</span>
+                  <span className="uppercase">{costBasisMethod}</span>
+                </div>
+                <div
+                  className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight kinova-money"
+                  style={{ color: realizedVal >= 0 ? 'var(--volt)' : 'var(--coral)' }}
+                >
+                  <AnimatedNumber value={realizedVal} showPlus animateOnMount />
+                </div>
+                <p className="text-[11px] font-mono text-muted-foreground truncate">
+                  Locked closed trades
+                </p>
+              </div>
+            );
+          })()}
 
-        {/* Total Cost Basis */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/40 backdrop-blur-xl shadow-lg hover:border-amber-500/40 transition-colors specular-card"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] sm:text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">Capital Invested</span>
-            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-800 dark:text-amber-400 border border-amber-500/20 shadow-sm">
-              <DollarSign className="h-4 w-4" />
+          {/* Capital Invested */}
+          <div className="snap-start shrink-0 w-[75vw] sm:w-[240px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              <span>Capital Invested</span>
+              <DollarSign className="h-3.5 w-3.5 text-[var(--amber)]" />
             </div>
-          </div>
-          <div className="mt-2.5 sm:mt-3">
-            <div className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-slate-950 dark:text-white font-mono">
+            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight text-foreground kinova-money">
               <AnimatedNumber value={totalCostBasis} animateOnMount />
             </div>
-            <p className="text-[11px] text-amber-800/80 dark:text-amber-400/80 mt-1 font-medium truncate">Active capital deployed</p>
+            <p className="text-[11px] font-mono text-muted-foreground truncate">
+              Active cost basis
+            </p>
           </div>
-        </motion.div>
 
-        {/* Dividends & Cash Earned */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-          className="p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/40 backdrop-blur-xl shadow-lg hover:border-amber-500/40 transition-colors specular-card col-span-2 sm:col-span-1"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] sm:text-xs uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">Annual Dividends</span>
-            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-800 dark:text-amber-400 border border-amber-500/20 shadow-sm">
-              <Sparkles className="h-4 w-4" />
+          {/* Annual Dividends */}
+          <div className="snap-start shrink-0 w-[75vw] sm:w-[240px] rounded-[24px] border border-[var(--hairline)] bg-[var(--card)] p-5 space-y-2">
+            <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+              <span>Annual Dividends</span>
+              <Sparkles className="h-3.5 w-3.5 text-[var(--amber)]" />
             </div>
-          </div>
-          <div className="mt-2.5 sm:mt-3">
-            <div className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-amber-800 dark:text-amber-400 font-mono">
+            <div className="text-2xl sm:text-3xl font-bold font-mono tabular-nums tracking-tight text-[var(--amber)] kinova-money">
               <AnimatedNumber value={annualRealizedGain} animateOnMount />
             </div>
-            <p className="text-[11px] text-amber-800/80 dark:text-amber-400/80 mt-1 font-medium truncate">Received in {new Date().getFullYear()}</p>
+            <p className="text-[11px] font-mono text-muted-foreground truncate">
+              Received in {new Date().getFullYear()}
+            </p>
           </div>
-        </motion.div>
-      </div>
+        </div>
+      </section>
 
       {/* Tab Navigation: Holdings vs Trades with animated sliding indicator */}
       <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-3.5">

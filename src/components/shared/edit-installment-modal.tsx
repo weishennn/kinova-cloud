@@ -14,6 +14,7 @@ import {
   deleteInstallmentPlan,
   removeSavedInstallmentPlan,
   upsertSavedInstallmentPlan,
+  getSavedInstallmentPlans,
   GroupedInstallmentPlan,
   INSTALLMENT_PRESET_MONTHS,
   MAX_INSTALLMENT_MONTHS,
@@ -78,6 +79,13 @@ function EditInstallmentContent({
   const rate = plan.annualInterestRate || 0;
   const [hasInterest, setHasInterest] = useState(rate > 0);
   const [annualInterestRate, setAnnualInterestRate] = useState(String(rate));
+  const [autoRecord, setAutoRecord] = useState<boolean>(() => {
+    if (typeof plan.autoRecord === 'boolean') return plan.autoRecord;
+    const saved = getSavedInstallmentPlans().find(
+      (sp) => (plan.id && sp.id === plan.id) || sp.name.toLowerCase() === (plan.name || '').toLowerCase()
+    );
+    return saved ? saved.autoRecord !== false : true;
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -167,6 +175,7 @@ function EditInstallmentContent({
       startDate,
       currency,
       category,
+      autoRecord,
     };
 
     const newPlan = calculateInstallmentPlan(newParams);
@@ -201,7 +210,7 @@ function EditInstallmentContent({
       totalPayable: newPlan.totalPayable,
       startDate: newParams.startDate,
       endDate: lastItem.month,
-      autoRecord: true,
+      autoRecord,
     });
 
     // 3. Instant optimistic insertion of Month 1 if due today or earlier
@@ -508,6 +517,33 @@ function EditInstallmentContent({
                   />
                 </div>
               )}
+
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-zinc-800/70">
+                <div>
+                  <span className="text-xs font-semibold text-slate-800 dark:text-zinc-200 block">
+                    Auto-Record Monthly on Due Date
+                  </span>
+                  <span className="text-[10px] text-slate-500 dark:text-zinc-400">
+                    Automatically records each installment when its due date arrives
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoRecord}
+                  onClick={() => setAutoRecord((prev) => !prev)}
+                  aria-label="Auto-record monthly installments"
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ${
+                    autoRecord ? 'bg-amber-500' : 'bg-slate-300 dark:bg-zinc-700'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ${
+                      autoRecord ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
 
             {/* Live Schedule Timeline Preview */}

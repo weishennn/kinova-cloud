@@ -2,6 +2,17 @@ import { addUnifiedRow, deleteUnifiedRow } from '@/hooks/useSheets';
 import { Transaction } from '@/hooks/useTransactions';
 import { getLocalDateString, parseLocalDate } from '@/lib/date-helper';
 import { saveSettingWithCloudSync } from './cloud-settings-sync';
+import { isRecordTombstoned, clearDeletedTombstone } from './data-integrity';
+import {
+  buildInstallmentTransactionId,
+  computeInstallmentScheduleDate,
+  formatInstallmentAuditNote,
+  runInstallmentAutoRecord,
+  type AutoRecordedInstallmentEntry,
+} from './installment-autorecord';
+
+export type { AutoRecordedInstallmentEntry };
+export { buildInstallmentTransactionId, computeInstallmentScheduleDate };
 
 export interface GroupedInstallmentPlan {
   id?: string;
@@ -22,6 +33,7 @@ export interface GroupedInstallmentPlan {
   annualInterestRate?: number;
   tripTag?: string;
   remainingMonths?: number;
+  autoRecord?: boolean;
 }
 
 export interface StoredInstallmentPlan {
@@ -43,6 +55,7 @@ export interface StoredInstallmentPlan {
 }
 
 export const INSTALLMENTS_STORAGE_KEY = 'cashflow_installment_plans';
+export const INSTALLMENT_AUTORECORD_MIGRATED_KEY = 'cashflow_installment_autorecord_migrated_v1';
 export const INSTALLMENT_PRESET_MONTHS = [3, 6, 12, 18, 24, 36] as const;
 export const MIN_INSTALLMENT_MONTHS = 1;
 export const MAX_INSTALLMENT_MONTHS = 120;
@@ -91,6 +104,32 @@ export function removeSavedInstallmentPlan(nameOrId: string): void {
   saveInstallmentPlansToStorage(filtered);
 }
 
+/**
+ * One-time migration for installment plans created when RecordPaymentModal
+ * hardcoded `autoRecord: false` with no UI toggle. Leaves plans created or
+ * updated after migration untouched so explicit opt-outs are respected.
+ */
+export function migrateLegacyInstallmentAutoRecord(): StoredInstallmentPlan[] {
+  if (typeof window === 'undefined') return [];
+  const plans = getSavedInstallmentPlans();
+  if (localStorage.getItem(INSTALLMENT_AUTORECORD_MIGRATED_KEY) === 'true') {
+    return plans;
+  }
+  localStorage.setItem(INSTALLMENT_AUTORECORD_MIGRATED_KEY, 'true');
+  let changed = false;
+  const migrated = plans.map((plan) => {
+    if (plan.autoRecord === false) {
+      changed = true;
+      return { ...plan, autoRecord: true };
+    }
+    return plan;
+  });
+  if (changed) {
+    saveInstallmentPlansToStorage(migrated);
+  }
+  return migrated;
+}
+
 export interface InstallmentPlanParams {
   baseDescription: string;
   totalPrincipal: number;
@@ -103,6 +142,7 @@ export interface InstallmentPlanParams {
   tripTag?: string;
   receiptUrl?: string;
   userNotes?: string;
+  autoRecord?: boolean;
 }
 
 export interface CalculatedInstallment {
@@ -288,86 +328,28 @@ export async function recordInstallmentMonth(
 export async function checkAndAutoRecordInstallments(
   plans: StoredInstallmentPlan[],
   transactions: Transaction[],
-  onRecordSuccess?: (planName: string, monthIndex: number, amount: number) => void
-): Promise<void> {
+  onRecordSuccess?: (planName: string, monthIndex: number, amount: number) => void,
+  options?: {
+    onRowAdded?: (sheetName: string, rowData: Record<string, unknown>) => void;
+    now?: Date;
+  }
+): Promise<AutoRecordedInstallmentEntry[]> {
   // Safety guard: NEVER auto-record when in test mode or if empty
-  if (!plans || plans.length === 0) return;
+  if (!plans || plans.length === 0) return [];
   if (typeof window !== 'undefined' && localStorage.getItem('cashflow_test_mode') === 'true') {
-    return;
+    return [];
   }
 
-  const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
-  for (const plan of plans) {
-    if (!plan.autoRecord) continue;
-
-    // Matching transactions already recorded for this plan
-    const matchingTxs = transactions.filter((t) => {
-      const desc = (t.description || '').toLowerCase();
-      const notes = (t.notes || '').toLowerCase();
-      const isInst = desc.includes('(installment') || notes.includes('[installment plan');
-      if (!isInst) return false;
-      const baseName = desc.replace(/\s*\(installment.*?\)/i, '').trim();
-      return baseName === plan.name.toLowerCase() || t.category?.toLowerCase() === plan.name.toLowerCase();
-    });
-
-    const paidIndices = new Set<number>();
-    matchingTxs.forEach((tx) => {
-      const info = extractInstallmentInfo(tx);
-      if (info && info.planName.toLowerCase() === plan.name.toLowerCase()) {
-        paidIndices.add(info.instIndex);
-      }
-    });
-    const nextIndex = Array.from({ length: plan.tenureMonths }, (_, index) => index + 1)
-      .find(index => !paidIndices.has(index));
-    if (!nextIndex) continue; // All months completed, including out-of-order payments.
-
-    // Compute target date for nextIndex without timezone skews
-    const [startYear, startMonth, startDay] = (plan.startDate || todayStr).split('-').map(Number);
-    const targetDate = new Date(startYear, (startMonth - 1) + (nextIndex - 1), startDay || 1);
-    const yyyy = targetDate.getFullYear();
-    const mm = String(targetDate.getMonth() + 1).padStart(2, '0');
-    const dd = String(targetDate.getDate()).padStart(2, '0');
-    const targetDateStr = `${yyyy}-${mm}-${dd}`;
-    const targetMonthStr = `${yyyy}-${mm}`;
-
-    // Strictly check if the target due date has arrived (today or past).
-    // If target date is in the future, the day has NOT reached, so DO NOT RECORD!
-    const isDue = targetDateStr <= todayStr;
-    if (!isDue) continue;
-
-    // Check if nextIndex is already recorded
-    const alreadyRecorded = paidIndices.has(nextIndex) || matchingTxs.some((t) =>
-      Boolean(t.date && t.date.startsWith(targetMonthStr) && t.description?.includes(`Installment ${nextIndex}/${plan.tenureMonths}`))
-    );
-
-    if (alreadyRecorded) continue;
-
-    try {
-      await recordInstallmentMonth(
-        plan.name,
-        plan.category,
-        plan.currency,
-        nextIndex,
-        plan.tenureMonths,
-        plan.monthlyAmount,
-        plan.totalPayable,
-        plan.annualInterestRate,
-        targetDateStr,
-        plan.tripTag,
-        plan.notes,
-        plan.id
-      );
-      const roundedMonthlyAmount = Number(plan.monthlyAmount.toFixed(2));
-      const recordedAmount = nextIndex === plan.tenureMonths
-        ? Number((plan.totalPayable - roundedMonthlyAmount * (plan.tenureMonths - 1)).toFixed(2))
-        : roundedMonthlyAmount;
-      onRecordSuccess?.(plan.name, nextIndex, recordedAmount);
-    } catch (err) {
-      console.warn(`[Installment] Auto-record failed for ${plan.name} Month ${nextIndex}:`, err);
-    }
-  }
+  const todayStr = getLocalDateString(options?.now);
+  return runInstallmentAutoRecord({
+    plans,
+    transactions,
+    todayStr,
+    addRow: (sheetName, rowData) => addUnifiedRow(sheetName, rowData),
+    isTombstoned: (id) => isRecordTombstoned(id),
+    onRowAdded: options?.onRowAdded,
+    onRecordSuccess,
+  });
 }
 
 /**
@@ -435,7 +417,7 @@ export async function updateInstallmentPlan(
     totalPayable: newPlan.totalPayable,
     startDate: newParams.startDate,
     endDate: lastItem.month,
-    autoRecord: true,
+    autoRecord: newParams.autoRecord !== false,
     tripTag: newParams.tripTag,
     notes: newParams.userNotes,
   });
@@ -444,8 +426,10 @@ export async function updateInstallmentPlan(
   // If start date is in the future (e.g. next month), do NOT pre-insert; it will auto-record on its due date.
   const todayStr = getLocalDateString();
   if (firstItem.date <= todayStr) {
+    const firstTxId = buildInstallmentTransactionId(planId, 1);
+    clearDeletedTombstone(firstTxId);
     const firstRowData = {
-      Id: `tx_inst_${planId}_1`,
+      Id: firstTxId,
       Date: firstItem.date,
       Type: 'Expense',
       Category: newParams.category,
@@ -455,7 +439,15 @@ export async function updateInstallmentPlan(
       Currency: newParams.currency,
       TripTag: newParams.tripTag || '',
       ReceiptUrl: newParams.receiptUrl || '',
-      Notes: firstItem.notes,
+      Notes: formatInstallmentAuditNote({
+        monthIndex: 1,
+        totalTenure: newParams.tenureMonths,
+        currency: newParams.currency,
+        totalPayable: newPlan.totalPayable,
+        annualInterestRate: newParams.annualInterestRate,
+        recordedAmount: firstItem.amount,
+        userNotes: newParams.userNotes,
+      }),
       _month: firstItem.month,
     };
 

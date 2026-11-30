@@ -855,8 +855,7 @@ export default function TripsPage() {
         description="Track budgets in original currency (AUD, CNY, MYR, etc.) with live Trixpense group sync into Kinova Flow & Overview"
         action={
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            whileTap={{ scale: 0.97 }}
             onClick={openCreate}
             className="cockpit-primary-action"
           >
@@ -985,8 +984,7 @@ export default function TripsPage() {
                 key={trip.id}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                whileHover={{ y: -3, scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
+                whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring' as const, stiffness: 400, damping: 25 }}
                 onClick={() => setSelectedTripId(trip.id)}
                 className="relative rounded-3xl border border-black/[0.08] dark:border-white/[0.08] bg-card hover:bg-card/85 p-6  hover:border-emerald-500/40 shadow-[0_1px_2px_rgba(17,20,24,0.03)] hover:shadow-2xl transition-all flex flex-col justify-between cursor-pointer group specular-card"

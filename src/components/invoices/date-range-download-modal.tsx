@@ -11,7 +11,8 @@ import {
   formatClaimFileName,
   downloadReceiptBatch,
   deleteDriveReceipt,
-  extractDriveFileId
+  extractDriveFileId,
+  getReceiptThumbnailUrl,
 } from '@/lib/claim-helper';
 import { useQueryClient } from '@tanstack/react-query';
 import { deleteUnifiedRow, updateUnifiedRow } from '@/hooks/useSheets';
@@ -34,12 +35,15 @@ export interface InvoiceItem {
   txId?: string;
 }
 
+export type DateRangePreset = 'all' | 'last7' | 'last14' | 'thisMonth' | 'lastMonth' | null;
+
 interface DateRangeDownloadModalProps {
   isOpen: boolean;
   onClose: () => void;
   invoices: InvoiceItem[];
   initialFrom?: string;
   initialTo?: string;
+  initialPreset?: DateRangePreset;
   onAfterDelete?: () => void;
 }
 
@@ -64,6 +68,7 @@ export function DateRangeDownloadModal({
   invoices,
   initialFrom,
   initialTo,
+  initialPreset = null,
   onAfterDelete,
 }: DateRangeDownloadModalProps) {
   const queryClient = useQueryClient();
@@ -71,14 +76,14 @@ export function DateRangeDownloadModal({
   // Helper date generators
   const getTodayStr = () => getLocalDateString();
   const getNDaysAgoStr = (days: number) => getRelativeDateString(-days);
-  const getFirstDayOfMonthStr = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
-  };
 
-  const [dateFrom, setDateFrom] = useState<string>(() => initialFrom || getNDaysAgoStr(6));
-  const [dateTo, setDateTo] = useState<string>(() => initialTo || getTodayStr());
-  const [activePreset, setActivePreset] = useState<'last7' | 'last14' | 'thisMonth' | 'lastMonth' | null>(null);
+  const [dateFrom, setDateFrom] = useState<string>(() =>
+    initialFrom !== undefined ? initialFrom : (initialPreset === 'all' ? '' : getNDaysAgoStr(6))
+  );
+  const [dateTo, setDateTo] = useState<string>(() =>
+    initialTo !== undefined ? initialTo : (initialPreset === 'all' ? '' : getTodayStr())
+  );
+  const [activePreset, setActivePreset] = useState<DateRangePreset>(initialPreset);
 
   const [deselectedIds, setDeselectedIds] = useState<Set<string>>(new Set());
   const [isDownloading, setIsDownloading] = useState(false);
@@ -90,22 +95,25 @@ export function DateRangeDownloadModal({
   // Sync date inputs when modal opens or initial dates change
   React.useEffect(() => {
     if (isOpen) {
-      setDateFrom(initialFrom || getNDaysAgoStr(6));
-      setDateTo(initialTo || getTodayStr());
-      setActivePreset(null);
+      const nextPreset = initialPreset ?? (initialFrom === '' && initialTo === '' ? 'all' : null);
+      setDateFrom(initialFrom !== undefined ? initialFrom : (nextPreset === 'all' ? '' : getNDaysAgoStr(6)));
+      setDateTo(initialTo !== undefined ? initialTo : (nextPreset === 'all' ? '' : getTodayStr()));
+      setActivePreset(nextPreset);
       setDeselectedIds(new Set());
     }
-  }, [isOpen, initialFrom, initialTo]);
+  }, [isOpen, initialFrom, initialTo, initialPreset]);
 
   // Filter invoices by date range
   const matchingInvoices = useMemo(() => {
-    if (!dateFrom && !dateTo) return invoices;
-    return invoices.filter((inv) => {
+    const sorted = [...invoices].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (!dateFrom && !dateTo) return sorted;
+    return sorted.filter((inv) => {
       if (!inv.date) return false;
-      if (dateFrom && inv.date < dateFrom) return false;
-      if (dateTo && inv.date > dateTo) return false;
+      const invDate = inv.date.slice(0, 10);
+      if (dateFrom && invDate < dateFrom) return false;
+      if (dateTo && invDate > dateTo) return false;
       return true;
-    }).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    });
   }, [invoices, dateFrom, dateTo]);
 
   // Selected invoices list - computed synchronously
@@ -138,11 +146,14 @@ export function DateRangeDownloadModal({
   };
 
   // Quick preset ranges
-  const applyPreset = (preset: 'last7' | 'last14' | 'thisMonth' | 'lastMonth') => {
+  const applyPreset = (preset: Exclude<DateRangePreset, null>) => {
     setActivePreset(preset);
     setDeselectedIds(new Set());
     const today = new Date();
-    if (preset === 'last7') {
+    if (preset === 'all') {
+      setDateFrom('');
+      setDateTo('');
+    } else if (preset === 'last7') {
       setDateFrom(getNDaysAgoStr(6));
       setDateTo(getTodayStr());
     } else if (preset === 'last14') {
@@ -188,17 +199,44 @@ export function DateRangeDownloadModal({
 
     try {
       const downloadPayload = selectedInvoices.map((inv) => ({
+        id: inv.id,
         url: inv.url,
         filename: formatClaimFileName(inv.date, inv.title, inv.amount, inv.vendor),
       }));
 
-      await downloadReceiptBatch(downloadPayload, (current, total) => {
-        setDownloadProgress({ current, total });
-      });
+      const rangeSuffix =
+        dateFrom && dateTo
+          ? `${dateFrom}_to_${dateTo}`
+          : dateFrom
+          ? `from_${dateFrom}`
+          : dateTo
+          ? `until_${dateTo}`
+          : 'all';
 
-      toast.success(`Downloaded ${selectedInvoices.length} receipts successfully! 🎉`);
+      const result = await downloadReceiptBatch(
+        downloadPayload,
+        (current, total) => {
+          setDownloadProgress({ current, total });
+        },
+        {
+          zipFilename: `Kinova_Receipts_${rangeSuffix}.zip`,
+        }
+      );
 
-      // Immediately prompt user whether they want to delete from Google Drive
+      if (result.failedCount > 0) {
+        toast.warning(
+          `Downloaded ${result.succeededCount} of ${result.total} receipts (${result.failedCount} failed). Drive cleanup was skipped so nothing is lost.`
+        );
+        return;
+      }
+
+      toast.success(
+        result.mode === 'zip'
+          ? `Downloaded ${result.succeededCount} receipts in one ZIP (${result.zipFilename})! 🎉`
+          : `Downloaded receipt (${result.singleFilename})! 🎉`
+      );
+
+      // Prompt user whether they want to delete from Google Drive only after all succeeded
       setShowCleanupModal(true);
     } catch (err: any) {
       console.error(err);
@@ -262,9 +300,15 @@ export function DateRangeDownloadModal({
       queryClient.invalidateQueries({ queryKey: ['months'] });
       queryClient.invalidateQueries({ queryKey: ['overview'] });
 
-      toast.success(
-        `🎉 Storage reclaimed! Removed ${selectedInvoices.length} receipt files from Google Drive.`
-      );
+      if (failedCount > 0) {
+        toast.warning(
+          `Removed ${deletedDriveCount} receipt file(s) from Google Drive, ${failedCount} failed.`
+        );
+      } else {
+        toast.success(
+          `🎉 Storage reclaimed! Removed ${selectedInvoices.length} receipt files from Google Drive.`
+        );
+      }
       setShowCleanupModal(false);
       onAfterDelete?.();
       onClose();
@@ -319,7 +363,7 @@ export function DateRangeDownloadModal({
                 >
                   <div className="h-1.5 w-full bg-white dark:bg-zinc-900 overflow-hidden rounded-t-3xl relative">
                     <motion.div
-                      className="absolute inset-y-0 left-0 bg-emerald-500/[0.04]-400"
+                      className="absolute inset-y-0 left-0 bg-emerald-500"
                       initial={{ width: 0 }}
                       animate={{ width: `${(downloadProgress.current / downloadProgress.total) * 100}%` }}
                       transition={{ ease: 'easeOut', duration: 0.3 }}
@@ -353,9 +397,10 @@ export function DateRangeDownloadModal({
                 </span>
                 {/* Preset Chips */}
                 <div className="flex flex-wrap items-center gap-1.5">
-                  {(['last7', 'last14', 'thisMonth', 'lastMonth'] as const).map((preset) => {
+                  {(['all', 'last7', 'last14', 'thisMonth', 'lastMonth'] as const).map((preset) => {
                     const isActive = activePreset === preset;
                     const labels = {
+                      all: 'All Time',
                       last7: 'Last 7 Days',
                       last14: 'Last 14 Days',
                       thisMonth: 'This Month',
@@ -490,7 +535,7 @@ export function DateRangeDownloadModal({
                             title="Click to preview"
                           >
                             {inv.url.startsWith('data:image') || inv.url.includes('google.com') || inv.url.match(/\.(jpeg|jpg|png|webp)$/i) ? (
-                              <img src={inv.url} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-110" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
+                              <img src={getReceiptThumbnailUrl(inv.url, 200)} alt="" className="h-full w-full object-cover transition-transform group-hover:scale-110" onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
                             ) : (
                               <Calendar className="h-4 w-4 text-slate-500 dark:text-zinc-400 transition-transform group-hover:scale-110" />
                             )}
@@ -522,7 +567,6 @@ export function DateRangeDownloadModal({
                           </span>
 
                           <motion.a
-                            whileHover={{ scale: 1.1, backgroundColor: 'rgba(39, 39, 42, 1)' }}
                             whileTap={{ scale: 0.9 }}
                             href={inv.url}
                             target="_blank"
@@ -546,7 +590,6 @@ export function DateRangeDownloadModal({
               {/* Secondary Actions (Clean Up & Close) */}
               <div className="flex items-center justify-between sm:justify-start gap-2 order-2 sm:order-1">
                 <motion.button
-                  whileHover={{ scale: 1.02, boxShadow: '0 0 15px rgba(244, 63, 94, 0.15)' }}
                   whileTap={{ scale: 0.97 }}
                   type="button"
                   onClick={() => setShowCleanupModal(true)}
@@ -559,7 +602,6 @@ export function DateRangeDownloadModal({
                 </motion.button>
 
                 <motion.button
-                  whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.95 }}
                   type="button"
                   onClick={onClose}
@@ -572,7 +614,6 @@ export function DateRangeDownloadModal({
 
               {/* Primary Action Button (Download Receipts) - Full width on mobile, prominent */}
               <motion.button
-                whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
                 type="button"
                 onClick={handleStartDownload}
@@ -662,8 +703,7 @@ export function DateRangeDownloadModal({
 
                 <div className="grid grid-cols-2 gap-3 pt-2">
                   <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
+                    whileTap={{ scale: 0.97 }}
                     type="button"
                     onClick={() => setShowCleanupModal(false)}
                     disabled={isDeletingFromDrive}
@@ -673,7 +713,6 @@ export function DateRangeDownloadModal({
                   </motion.button>
 
                   <motion.button
-                    whileHover={{ scale: 1.03, boxShadow: '0 0 20px rgba(225, 29, 72, 0.4)' }}
                     whileTap={{ scale: 0.97 }}
                     animate={{ boxShadow: ['0 0 0px rgba(225,29,72,0)', '0 0 15px rgba(225,29,72,0.3)', '0 0 0px rgba(225,29,72,0)'] }}
                     transition={{ repeat: Infinity, duration: 2 }}
@@ -727,7 +766,6 @@ export function DateRangeDownloadModal({
                     {previewUrl.title}
                   </span>
                   <motion.button
-                    whileHover={{ scale: 1.1, backgroundColor: 'rgba(39,39,42,1)' }}
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setPreviewUrl(null)}
                     className="p-1 rounded-lg text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white bg-white/90 dark:bg-zinc-900/50 transition-colors"
@@ -738,7 +776,7 @@ export function DateRangeDownloadModal({
 
                 <div className="flex items-center justify-center max-h-[65vh] overflow-hidden rounded-2xl bg-black/50 backdrop-blur-sm border border-slate-200 dark:border-zinc-900">
                   <img
-                    src={previewUrl.url}
+                    src={getReceiptThumbnailUrl(previewUrl.url, 1200)}
                     alt=""
                     className="max-h-[60vh] w-auto object-contain rounded-xl drop-shadow-2xl"
                   />

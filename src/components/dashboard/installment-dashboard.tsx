@@ -60,6 +60,7 @@ export function InstallmentDashboard() {
         annualInterestRate: sp.annualInterestRate,
         tripTag: sp.tripTag,
         remainingMonths: sp.remainingMonths,
+        autoRecord: sp.autoRecord,
       });
       if (sp.id) {
         const sanitizedId = String(sp.id).replace(/[^A-Za-z0-9_-]/g, '_');
@@ -341,13 +342,22 @@ export function InstallmentDashboard() {
                 className="rounded-xl border border-black/[0.07] dark:border-white/[0.08] bg-black/[0.015] dark:bg-white/[0.02] p-4 space-y-3 hover:border-amber-500/40 cursor-pointer transition-all active:scale-[0.99] group focus:outline-none focus:ring-2 focus:ring-amber-500/40"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm text-foreground group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-semibold text-sm text-foreground group-hover:text-amber-700 dark:group-hover:text-amber-300 transition-colors truncate">
                       {p.name}
                     </span>
-                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/[0.06] text-muted-foreground">
+                    <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-black/[0.05] dark:bg-white/[0.06] text-muted-foreground shrink-0">
                       {p.category}
                     </span>
+                    {!isCompleted && p.autoRecord !== undefined && (
+                      <span className={`text-[9px] font-mono font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
+                        p.autoRecord
+                          ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-zinc-500/12 text-muted-foreground'
+                      }`}>
+                        {p.autoRecord ? 'AUTO' : 'MANUAL'}
+                      </span>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span

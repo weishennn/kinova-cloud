@@ -38,15 +38,15 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F5F4EF" },
-    { media: "(prefers-color-scheme: dark)", color: "#090B0D" },
+    { media: "(prefers-color-scheme: light)", color: "#FAF9F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${jakartaSans.variable} ${jetbrainsMono.variable}`}>
-      <body suppressHydrationWarning className="min-h-dvh bg-background text-foreground antialiased selection:bg-emerald-500/20">
+      <body suppressHydrationWarning className="min-h-dvh bg-background text-foreground antialiased selection:bg-[var(--volt)]/25">
         <Providers>
           <AppShell>{children}</AppShell>
         </Providers>

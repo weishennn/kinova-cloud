@@ -1,53 +1,57 @@
 .money-cockpit-shell {
-  --cockpit-bg: #F5F4EF;
+  --cockpit-bg: #FAF9F6;
   --cockpit-surface: #FFFFFF;
-  --cockpit-surface-soft: #F9F8F4;
-  --cockpit-well: #ECEAE2;
-  --cockpit-line: rgba(18, 20, 23, 0.085);
-  --cockpit-line-strong: rgba(18, 20, 23, 0.16);
-  --cockpit-text: #121417;
-  --cockpit-muted: #5D636A;
-  --cockpit-subtle: #838A92;
-  --cockpit-accent: #0D6E52;
-  --cockpit-accent-soft: #E6F3EE;
-  --cockpit-gold: #B8862D;
-  --cockpit-green: #0D7A58;
-  --cockpit-red: #C23B38;
-  --cockpit-amber: #B87514;
-  --cockpit-gridline: rgba(18, 20, 23, 0.06);
+  --cockpit-surface-soft: #F4F2EC;
+  --cockpit-well: #EFECE6;
+  --cockpit-line: rgba(10, 10, 10, 0.09);
+  --cockpit-line-strong: rgba(10, 10, 10, 0.16);
+  --cockpit-text: #0A0A0A;
+  --cockpit-muted: #666660;
+  --cockpit-subtle: #8A8A82;
+  --cockpit-accent: #1D4ED8;
+  --cockpit-accent-soft: #E8EEFF;
+  --cockpit-gold: #D97706;
+  --cockpit-green: #1D4ED8;
+  --cockpit-red: #FF3B30;
+  --cockpit-amber: #D97706;
+  --cockpit-gridline: rgba(10, 10, 10, 0.06);
   color: var(--cockpit-text);
   background: var(--cockpit-bg) !important;
   min-height: 100dvh;
 }
 
 .dark .money-cockpit-shell {
-  --cockpit-bg: #090B0D;
-  --cockpit-surface: #111418;
-  --cockpit-surface-soft: #161A20;
-  --cockpit-well: #1B2027;
-  --cockpit-line: rgba(255, 255, 255, 0.08);
-  --cockpit-line-strong: rgba(255, 255, 255, 0.16);
-  --cockpit-text: #F4F4F1;
-  --cockpit-muted: #9BA3AD;
-  --cockpit-subtle: #6E7681;
-  --cockpit-accent: #2DD4A0;
-  --cockpit-accent-soft: rgba(45, 212, 160, 0.12);
-  --cockpit-gold: #E5B85C;
-  --cockpit-green: #34D399;
-  --cockpit-red: #F06A66;
-  --cockpit-amber: #F5B942;
+  --cockpit-bg: #000000;
+  --cockpit-surface: #0D0D0D;
+  --cockpit-surface-soft: #141414;
+  --cockpit-well: #161616;
+  --cockpit-line: rgba(255, 255, 255, 0.11);
+  --cockpit-line-strong: rgba(255, 255, 255, 0.18);
+  --cockpit-text: #FFFFFF;
+  --cockpit-muted: #8E8E93;
+  --cockpit-subtle: #636366;
+  --cockpit-accent: #D2FF28;
+  --cockpit-accent-soft: rgba(210, 255, 40, 0.12);
+  --cockpit-gold: #FFB800;
+  --cockpit-green: #D2FF28;
+  --cockpit-red: #FF453A;
+  --cockpit-amber: #FFB800;
   --cockpit-gridline: rgba(255, 255, 255, 0.07);
 }
 
 .money-cockpit-content { min-height: 100dvh; padding-bottom: 36px; }
 .money-cockpit-main { max-width: none; margin: 0; padding: 0; }
 .money-legacy-content { min-height: 100dvh; }
-.money-legacy-main { width: min(100%, 1240px); margin: 0 auto; padding: 24px 32px 56px; }
+.money-legacy-main { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 0 88px; }
+@media (min-width: 640px) {
+  .money-legacy-main { padding: 16px 24px 56px; }
+}
 .money-legacy-main > :first-child { animation: money-page-enter .36s cubic-bezier(.2,.75,.25,1) both; }
 .cockpit-topbar-brand { min-width: 0; display: flex; align-items: center; gap: 12px; }
 .cockpit-topbar-page-title { display: none; font-size: 14px; font-weight: 650; letter-spacing: -.015em; color: var(--cockpit-text); white-space: nowrap; }
 .cockpit-wordmark-name { color: var(--cockpit-text); font-size: 17px; font-weight: 750; letter-spacing: -.03em; white-space: nowrap; }
-.cockpit-module-page { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; color: var(--cockpit-text); }
+.cockpit-module-page { width: 100%; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 18px; color: var(--cockpit-text); padding: 12px 16px 24px; }
+@media (min-width: 640px) { .cockpit-module-page { padding: 0; } }
 .cockpit-module-page > * { min-width: 0; max-width: 100%; }
 .cockpit-page-heading { min-width: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 6px 0 4px; }
 .cockpit-page-heading-copy { min-width: 0; }

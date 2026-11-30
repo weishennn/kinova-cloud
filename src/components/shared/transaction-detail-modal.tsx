@@ -653,8 +653,7 @@ function TransactionDetailContent({
           ) : isInstallment && relatedPlan ? (
             <div className="space-y-2 pt-1">
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={handleOpenPlanEdit}
                 className="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-600 via-emerald-600 to-amber-700 hover:from-amber-500 hover:to-emerald-500 text-white dark:text-white font-bold text-sm shadow-xl shadow-amber-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
@@ -664,8 +663,7 @@ function TransactionDetailContent({
 
               <div className="grid grid-cols-2 gap-2">
                 <motion.button
-                  whileHover={{ scale: 1.01 }}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={handleEdit}
                   className="py-2.5 px-3 rounded-2xl border border-slate-200 dark:border-zinc-800 hover:bg-white dark:hover:bg-zinc-900 text-slate-700 dark:text-zinc-300 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
@@ -674,8 +672,7 @@ function TransactionDetailContent({
                 </motion.button>
 
                 <motion.button
-                  whileHover={{ scale: 1.01 }}
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={handleDelete}
                   disabled={isDeleting}
                   className="py-2.5 px-3 rounded-2xl border border-rose-500/30 hover:bg-rose-500/10 text-rose-800 dark:text-rose-400 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
@@ -686,8 +683,7 @@ function TransactionDetailContent({
               </div>
 
               <motion.button
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={handleDeleteEntirePlan}
                 disabled={isDeleting}
                 className="w-full py-2 px-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-800 dark:text-rose-400 border border-rose-500/25 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
@@ -699,8 +695,7 @@ function TransactionDetailContent({
           ) : (
             <div className="space-y-2 pt-1">
               <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={handleEdit}
                 className="w-full py-3 px-4 rounded-2xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white dark:text-white font-bold text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
@@ -709,8 +704,7 @@ function TransactionDetailContent({
               </motion.button>
 
               <motion.button
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={handleDelete}
                 disabled={isDeleting}
                 className="w-full py-2.5 px-4 rounded-2xl border border-rose-500/30 hover:bg-rose-500/10 text-rose-800 dark:text-rose-400 font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
