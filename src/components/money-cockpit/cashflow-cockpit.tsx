@@ -320,8 +320,7 @@ export function CashflowCockpit() {
         const rowA = typeof a._rowIndex === 'number' ? a._rowIndex : Number.MAX_SAFE_INTEGER;
         const rowB = typeof b._rowIndex === 'number' ? b._rowIndex : Number.MAX_SAFE_INTEGER;
         return rowB - rowA;
-      })
-      .slice(0, activeAlertFilter ? 20 : 12);
+      });
   }, [activeAlertFilter, activeCategory, fullLedgerTransactions, visibleTransactions]);
 
   const recentGroups = useMemo(() => {
@@ -408,13 +407,13 @@ export function CashflowCockpit() {
         <SmartQuickInput />
       </section>
 
-      {/* 3. KINETIC SPOTLIGHT WEALTH HERO */}
+      {/* 3. KINETIC WEALTH OVERVIEW HERO */}
       <section className="px-4 sm:px-0 pb-5">
         <SpotlightSurface className="p-5 sm:p-7 space-y-5">
           <div className="flex items-center justify-between gap-2">
             <div className="space-y-0.5">
               <span className="text-xs font-medium text-muted-foreground">
-                Net Cashflow · {monthName(selectedMonth)}
+                {monthName(selectedMonth)} Overview
               </span>
             </div>
             <button
@@ -424,7 +423,7 @@ export function CashflowCockpit() {
               aria-label="Add expense"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Record</span>
+              <span>Add Entry</span>
             </button>
           </div>
 
@@ -433,7 +432,7 @@ export function CashflowCockpit() {
               <div className="h-14 w-60 rounded-2xl bg-black/[0.06] dark:bg-white/[0.08] animate-pulse" />
             ) : (
               <div
-                className={`text-[40px] sm:text-[58px] leading-[1.02] font-bold num-hero kinova-money ${
+                className={`text-[36px] sm:text-[54px] leading-[1.04] font-bold num-hero kinova-money ${
                   netCashflow < 0 ? 'text-[var(--coral)]' : 'text-foreground'
                 }`}
               >
@@ -444,18 +443,18 @@ export function CashflowCockpit() {
             <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs kinova-money">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--volt)]" />
-                <span>In</span>
+                <span>Income</span>
                 <strong className="font-semibold text-foreground num-hero">+{formatMoney(totals.income)}</strong>
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--coral)]" />
-                <span>Out</span>
+                <span>Spent</span>
                 <strong className="font-semibold text-[var(--coral)] num-hero">−{formatMoney(totals.spending)}</strong>
               </span>
               {totals.invested !== 0 && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  <span>Invest</span>
+                  <span>Invested</span>
                   <strong className="font-semibold num-hero" style={{ color: 'var(--volt)' }}>
                     {formatMoney(totals.invested)}
                   </strong>
@@ -465,7 +464,7 @@ export function CashflowCockpit() {
           </div>
 
           {/* Animated Cashflow Curve */}
-          {hasTrendData ? (
+          {hasTrendData && (
             <div className="h-[138px] w-full pt-1">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trendData} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
@@ -486,23 +485,21 @@ export function CashflowCockpit() {
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-          ) : (
-            <KineticSparkline values={[]} height={40} />
           )}
         </SpotlightSurface>
       </section>
 
-      {/* 4. HORIZONTAL THUMB-SWIPE TELEMETRY DECK */}
+      {/* 4. HORIZONTAL SUMMARY DECK */}
       <section className="pb-5 border-b border-[var(--hairline)]">
         <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory px-4 sm:px-0 py-0.5">
-          {/* Card 1: Safe Daily Runway with Radial Gauge */}
+          {/* Card 1: Daily Allowance */}
           <Link
             href="/budget"
             className="snap-start shrink-0 w-[80vw] sm:w-[290px] atelier-card p-4 sm:p-5 flex items-center justify-between gap-3 active:scale-[0.98] transition-transform"
           >
             <div className="min-w-0 space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <span>Safe Daily</span>
+                <span>Daily Allowance</span>
                 <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2 py-0.5 text-[10px] font-semibold">
                   {dailySafeInfo ? `${dailySafeInfo.daysRemaining}d left` : 'All'}
                 </span>
@@ -515,7 +512,7 @@ export function CashflowCockpit() {
                 {dailySafeInfo ? formatMoney(dailySafeInfo.dailyAllowance) : formatMoney(totals.livingSpending)}
               </div>
               <p className="text-[11px] text-muted-foreground truncate kinova-money">
-                Cap {formatMoney(effectiveBudgetCap)}
+                Monthly limit RM{'\u00A0'}{effectiveBudgetCap.toLocaleString()}
               </p>
             </div>
             <RadialGauge
@@ -537,7 +534,7 @@ export function CashflowCockpit() {
             />
           </Link>
 
-          {/* Card 2: Financial Radar / Proactive Alert */}
+          {/* Card 2: Smart Insights */}
           <div className="snap-start shrink-0 w-[82vw] sm:w-[320px] atelier-card p-4 sm:p-5 flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
@@ -546,7 +543,7 @@ export function CashflowCockpit() {
                 ) : (
                   <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
                 )}
-                <span>{activeAlert ? 'Radar Alert' : 'Kinova Radar'}</span>
+                <span>{activeAlert ? 'Heads Up' : 'Smart Insights'}</span>
               </span>
               {proactiveAlerts.length > 1 && (
                 <div className="flex items-center gap-1">
@@ -576,14 +573,14 @@ export function CashflowCockpit() {
               {activeAlert
                 ? activeAlert.title
                 : savingsThisPeriod > 0
-                ? `Saved ${formatMoney(savingsThisPeriod)} in deals`
+                ? `Saved ${formatMoney(savingsThisPeriod)} from promos`
                 : categoryTotals[0]
-                ? `${categoryTotals[0].label} leads spend`
-                : 'Radar ready'}
+                ? `Most spent on ${categoryTotals[0].label}`
+                : 'On track this month'}
             </p>
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] text-muted-foreground line-clamp-1 flex-1">
-                {activeAlert ? activeAlert.message : 'Live pacing & habit intelligence active.'}
+                {activeAlert ? activeAlert.message : 'Quietly watching your daily pace & habits.'}
               </p>
               {activeAlert && (
                 <button
@@ -598,13 +595,13 @@ export function CashflowCockpit() {
             </div>
           </div>
 
-          {/* Card 3: Capital Deployed */}
+          {/* Card 3: Investments */}
           <Link
             href="/investments"
             className="snap-start shrink-0 w-[78vw] sm:w-[270px] atelier-card p-4 sm:p-5 space-y-2 active:scale-[0.98] transition-transform"
           >
             <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
-              <span>Invested</span>
+              <span>Investments</span>
               <span
                 className="h-7 w-7 rounded-full flex items-center justify-center"
                 style={{ backgroundColor: 'var(--surface-spotlight)', color: 'var(--volt)' }}
@@ -616,21 +613,21 @@ export function CashflowCockpit() {
               {formatMoney(totals.invested)}
             </div>
             <p className="text-[11px] text-muted-foreground truncate">
-              Open Wealth Terminal →
+              Stocks, Moomoo & Binance →
             </p>
           </Link>
         </div>
       </section>
 
-      {/* 5. INTERACTIVE CATEGORY SPECTRUM */}
+      {/* 5. WHERE MONEY WENT */}
       {categoryTotals.length > 0 && (
         <section className="px-4 sm:px-0 py-5 border-b border-[var(--hairline)] space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-semibold text-muted-foreground">
-              Spending Spectrum
+              Where Money Went
             </h2>
             <Link href="/analytics" className="text-xs font-medium text-muted-foreground hover:text-foreground">
-              Analytics →
+              Insights →
             </Link>
           </div>
           <ProportionalBar
@@ -645,27 +642,20 @@ export function CashflowCockpit() {
         </section>
       )}
 
-      {/* 6. SPRING SEGMENTED SWITCHER: Activity | Calendar | Plans & AI */}
-      <div className="px-4 sm:px-0 py-3.5 flex items-center justify-between gap-2 border-b border-[var(--hairline)]">
+      {/* 6. SPRING SEGMENTED SWITCHER: Transactions | Calendar | Plans & AI */}
+      <div className="px-4 sm:px-0 py-4 border-b border-[var(--hairline)]">
         <SegmentedPillTabs
           layoutId="monolith-home-tab"
           value={homeTab}
           onChange={setHomeTab}
           ariaLabel="Home views"
+          fullWidth
           items={[
-            { id: 'recent', label: 'Activity', badge: filteredRecent.length || undefined },
+            { id: 'recent', label: 'Transactions', badge: filteredRecent.length || undefined },
             { id: 'calendar', label: 'Calendar' },
             { id: 'intelligence', label: 'Plans & AI' },
           ]}
         />
-
-        <Link
-          href="/transactions"
-          className="inline-flex items-center gap-1 shrink-0 rounded-full border border-[var(--hairline)] px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <span>Ledger</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
       </div>
 
       {/* 7. STREAM / CALENDAR / PLANS */}
@@ -678,7 +668,7 @@ export function CashflowCockpit() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18 }}
-            className="px-4 sm:px-0 py-5"
+            className="px-4 sm:px-0 py-6"
           >
             <ClaimsCalendar transactions={transactions} />
           </motion.div>
@@ -689,7 +679,7 @@ export function CashflowCockpit() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18 }}
-            className="px-4 sm:px-0 py-5 space-y-6"
+            className="px-4 sm:px-0 py-6 space-y-6 pb-10"
           >
             <AiIntelligenceHub
               userBudgetCap={userBudgetCap}
@@ -757,11 +747,11 @@ export function CashflowCockpit() {
               <div className="px-4 sm:px-0 py-12 text-center space-y-3">
                 <Search className="h-6 w-6 mx-auto text-muted-foreground" />
                 <p className="text-sm font-medium text-foreground">
-                  {activeCategory ? `No ${activeCategory} entries in this period.` : 'No transactions in this period yet.'}
+                  {activeCategory ? `No ${activeCategory} spending this month.` : 'Nothing recorded for this month yet.'}
                 </p>
                 <button type="button" onClick={() => setQuickAddOpen(true)} className="monolith-btn-primary text-xs">
                   <Wallet className="h-3.5 w-3.5" />
-                  <span>Add first entry</span>
+                  <span>Add Transaction</span>
                 </button>
               </div>
             ) : (

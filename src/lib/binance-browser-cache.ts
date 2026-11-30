@@ -1,5 +1,16 @@
 import { getActiveUserCacheScope } from '@/lib/sheets-api';
 
+export interface AssetClassRollup {
+  valueMyr: number;
+  valueUsd: number;
+  costBasisMyr: number;
+  unrealizedPnlMyr: number;
+  unrealizedPnlUsd: number;
+  realizedPnlMyr: number;
+  realizedPnlUsd: number;
+  count: number;
+}
+
 export interface InvestmentRollupSnapshot {
   source: 'stocks' | 'binance';
   totalValueMyr: number;
@@ -8,7 +19,25 @@ export interface InvestmentRollupSnapshot {
   unrealizedPnlUsd: number;
   realizedPnlMyr: number;
   realizedPnlUsd: number;
+  stocksBreakdown?: AssetClassRollup;
+  cryptoBreakdown?: AssetClassRollup;
   updatedAt: string;
+}
+
+export function mergeAssetRollups(
+  a?: AssetClassRollup | null,
+  b?: AssetClassRollup | null
+): AssetClassRollup {
+  return {
+    valueMyr: (a?.valueMyr || 0) + (b?.valueMyr || 0),
+    valueUsd: (a?.valueUsd || 0) + (b?.valueUsd || 0),
+    costBasisMyr: (a?.costBasisMyr || 0) + (b?.costBasisMyr || 0),
+    unrealizedPnlMyr: (a?.unrealizedPnlMyr || 0) + (b?.unrealizedPnlMyr || 0),
+    unrealizedPnlUsd: (a?.unrealizedPnlUsd || 0) + (b?.unrealizedPnlUsd || 0),
+    realizedPnlMyr: (a?.realizedPnlMyr || 0) + (b?.realizedPnlMyr || 0),
+    realizedPnlUsd: (a?.realizedPnlUsd || 0) + (b?.realizedPnlUsd || 0),
+    count: (a?.count || 0) + (b?.count || 0),
+  };
 }
 
 const ROLLUP_EVENT = 'kinova:investment-rollup-updated';

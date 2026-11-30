@@ -503,6 +503,24 @@ export default function InvestmentsPage() {
     const realizedMyr = portfolioReport.positions.length > 0
       ? (costBasisMethod === 'fifo' ? portfolioReport.totalRealizedPnLFifoMyr : portfolioReport.totalRealizedPnLWeightedMyr)
       : totalRealizedPnl;
+    const stockRows = allPositions.filter((p) => p.type !== 'Crypto');
+    const cryptoRows = allPositions.filter((p) => p.type === 'Crypto');
+    const sumClass = (rows: typeof allPositions) => {
+      const valueMyr = rows.reduce((s, r) => s + (r.units > 0 ? r.marketValueBase : 0), 0);
+      const unrealizedPnlMyr = rows.reduce((s, r) => s + (r.units > 0 ? r.pnlBase : 0), 0);
+      const realizedPnlMyr = rows.reduce((s, r) => s + (r.realizedPLBase || 0), 0);
+      const costBasisMyr = rows.reduce((s, r) => s + (r.units > 0 ? r.totalCostBase : 0), 0);
+      return {
+        valueMyr,
+        valueUsd: usdRate > 0 ? valueMyr / usdRate : valueMyr,
+        costBasisMyr,
+        unrealizedPnlMyr,
+        unrealizedPnlUsd: usdRate > 0 ? unrealizedPnlMyr / usdRate : unrealizedPnlMyr,
+        realizedPnlMyr,
+        realizedPnlUsd: usdRate > 0 ? realizedPnlMyr / usdRate : realizedPnlMyr,
+        count: rows.length,
+      };
+    };
     saveInvestmentRollup({
       source: 'stocks',
       totalValueMyr: totalMarketValue,
@@ -511,9 +529,11 @@ export default function InvestmentsPage() {
       unrealizedPnlUsd: usdRate > 0 ? totalPnl / usdRate : totalPnl,
       realizedPnlMyr: realizedMyr,
       realizedPnlUsd: usdRate > 0 ? realizedMyr / usdRate : realizedMyr,
+      stocksBreakdown: sumClass(stockRows),
+      cryptoBreakdown: sumClass(cryptoRows),
       updatedAt: new Date().toISOString(),
     });
-  }, [totalMarketValue, totalPnl, totalRealizedPnl, portfolioReport, costBasisMethod, fxRates]);
+  }, [allPositions, totalMarketValue, totalPnl, totalRealizedPnl, portfolioReport, costBasisMethod, fxRates]);
 
   // Realized cash earnings from dividends
   const annualRealizedGain = useMemo(() => {
@@ -1188,94 +1208,87 @@ export default function InvestmentsPage() {
   }, [holdings, ticker]);
 
   return (
-    <div className="cockpit-module-page">
+    <div className="monolith-page px-4 sm:px-6 space-y-5">
       <InvestmentsSubnav />
-      <CockpitPageHeading
-        title="Investment Portfolio"
-        description="Real-time stock & crypto tracker with automated Google Sheets formulas"
-        action={(
-          <div className="flex flex-col items-start sm:items-end gap-2 w-full sm:w-auto">
-            {/* Row 1: Moomoo Sync & Full re-sync */}
-            <div className="flex flex-col items-start sm:items-end gap-0.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={isSyncingMoomoo}
-                  onClick={() => handleSyncMoomoo(false)}
-                  className="monolith-btn-primary !min-h-[38px] !px-4 text-xs disabled:opacity-50"
-                  title="Later syncs check recent activity and update matching orders with Moomoo fee details."
-                >
-                  {isSyncingMoomoo ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>{isSyncingMoomoo ? 'Syncing...' : 'Sync Moomoo'}</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isSyncingMoomoo}
-                  onClick={() => handleSyncMoomoo(true)}
-                  className="min-h-[38px] px-3.5 rounded-full border border-[var(--hairline)] bg-[var(--card)] active:scale-[0.97] text-foreground text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer touch-manipulation disabled:opacity-50"
-                  title="Fetch full Moomoo history and restore returned orders that were previously deleted."
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${isSyncingMoomoo ? 'animate-spin' : ''}`} aria-hidden="true" />
-                  <span>Full re-sync</span>
-                </button>
-              </div>
-              <span className="text-[10px] leading-tight text-slate-500 dark:text-zinc-400">
-                {lastMoomooSyncAt
-                  ? `Last sync ${new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(lastMoomooSyncAt))}`
-                  : 'First sync imports history'}
-              </span>
-            </div>
-
-            {/* Row 2: Buy and Sell in same row */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingTrade(null);
-                  setTradeAction('BUY');
-                  setIsReinvested(false);
-                  setIsAddTradeOpen(true);
-                }}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 active:scale-[0.97] text-white text-xs font-semibold shadow-sm flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation"
-              >
-                <ArrowUpRight className="h-3.5 w-3.5" />
-                <span>+ Buy</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingTrade(null);
-                  setTradeAction('SELL');
-                  setIsReinvested(false);
-                  if (!ticker && holdings.length > 0) {
-                    selectHoldingForTrade(holdings[0], 'SELL');
-                  }
-                  setIsAddTradeOpen(true);
-                }}
-                className="min-h-[40px] px-4 py-2 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 active:scale-[0.97] text-rose-800 dark:text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation"
-              >
-                <ArrowDownRight className="h-3.5 w-3.5" />
-                <span>Sell</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTargetCalcAsset(stockTargetOptions[0] || null);
-                  setIsTargetCalcOpen(true);
-                }}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl border border-amber-500/35 bg-amber-500/10 hover:bg-amber-500/20 active:scale-[0.97] text-amber-800 dark:text-amber-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation"
-              >
-                <Target className="h-3.5 w-3.5" />
-                <span>Target Price</span>
-              </button>
-            </div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Stocks &amp; Moomoo</h1>
+          <p className="text-xs text-muted-foreground">Equities, ETFs &amp; real-time portfolio returns</p>
+        </div>
+        <div className="flex flex-col items-start sm:items-end gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isSyncingMoomoo}
+              onClick={() => handleSyncMoomoo(false)}
+              className="monolith-btn-primary !min-h-[38px] !px-4 text-xs disabled:opacity-50"
+              title="Later syncs check recent activity and update matching orders with Moomoo fee details."
+            >
+              {isSyncingMoomoo ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span>{isSyncingMoomoo ? 'Syncing...' : 'Sync Moomoo'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isSyncingMoomoo}
+              onClick={() => handleSyncMoomoo(true)}
+              className="min-h-[38px] px-3.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] active:scale-[0.97] text-foreground text-xs font-semibold flex items-center gap-1.5 transition-transform cursor-pointer touch-manipulation disabled:opacity-50"
+              title="Fetch full Moomoo history and restore returned orders that were previously deleted."
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isSyncingMoomoo ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>Full re-sync</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTrade(null);
+                setTradeAction('BUY');
+                setIsReinvested(false);
+                setIsAddTradeOpen(true);
+              }}
+              className="min-h-[38px] px-3.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] active:scale-[0.97] text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation"
+            >
+              <ArrowUpRight className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
+              <span>Buy</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingTrade(null);
+                setTradeAction('SELL');
+                setIsReinvested(false);
+                if (!ticker && holdings.length > 0) {
+                  selectHoldingForTrade(holdings[0], 'SELL');
+                }
+                setIsAddTradeOpen(true);
+              }}
+              className="min-h-[38px] px-3.5 rounded-full border border-[var(--coral)]/30 bg-[var(--coral)]/10 active:scale-[0.97] text-[var(--coral)] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation"
+            >
+              <ArrowDownRight className="h-3.5 w-3.5" />
+              <span>Sell</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTargetCalcAsset(stockTargetOptions[0] || null);
+                setIsTargetCalcOpen(true);
+              }}
+              className="min-h-[38px] px-3.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] active:scale-[0.97] text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer touch-manipulation"
+            >
+              <Target className="h-3.5 w-3.5 text-[var(--amber)]" />
+              <span>Target Price</span>
+            </button>
           </div>
-        )}
-      />
+          <span className="text-[11px] text-muted-foreground">
+            {lastMoomooSyncAt
+              ? `Last Moomoo sync ${new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(lastMoomooSyncAt))}`
+              : 'Tap Sync Moomoo to import trade history'}
+          </span>
+        </div>
+      </div>
 
       {/* Monthly Investment & Savings Execution Goal Bar */}
       <div className="atelier-card p-4 sm:p-5 space-y-3">
@@ -1459,64 +1472,37 @@ export default function InvestmentsPage() {
         </div>
       </section>
 
-      {/* Tab Navigation: Holdings vs Trades with animated sliding indicator */}
-      <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/[0.08] pb-3.5">
-        <div className="cockpit-segmented-control relative flex items-center gap-1.5 p-1 rounded-2xl bg-white/90 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] shadow-sm">
-          <button
-            onClick={() => setActiveTab('holdings')}
-            className={`relative z-10 min-h-[40px] px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer touch-manipulation select-none active:scale-[0.96] ${
-              activeTab === 'holdings'
-                ? 'text-emerald-800 dark:text-emerald-200'
-                : 'text-slate-600 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
-            }`}
-          >
-            {activeTab === 'holdings' && (
-              <motion.div
-                layoutId="investment-tab-indicator"
-                className="cockpit-segmented-pill absolute inset-0 rounded-xl border pointer-events-none"
-                transition={{ type: 'spring' as const, stiffness: 450, damping: 32 }}
-              />
-            )}
-            <span className="relative z-10 pointer-events-none">Holdings ({holdings.length})</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('trades')}
-            className={`relative z-10 min-h-[40px] px-4 py-2 rounded-xl text-sm font-semibold transition-colors cursor-pointer touch-manipulation select-none active:scale-[0.96] ${
-              activeTab === 'trades'
-                ? 'text-emerald-800 dark:text-emerald-200'
-                : 'text-slate-600 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
-            }`}
-          >
-            {activeTab === 'trades' && (
-              <motion.div
-                layoutId="investment-tab-indicator"
-                className="cockpit-segmented-pill absolute inset-0 rounded-xl border pointer-events-none"
-                transition={{ type: 'spring' as const, stiffness: 450, damping: 32 }}
-              />
-            )}
-            <span className="relative z-10 pointer-events-none">Trade History ({trades.length})</span>
-          </button>
-        </div>
+      {/* Tab Navigation: Holdings vs Trades + Refresh Quotes (spaced cleanly on all widths) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4 pt-1">
+        <SegmentedPillTabs
+          layoutId="investment-tab-indicator"
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Investment views"
+          items={[
+            { id: 'holdings', label: 'Holdings', badge: holdings.length },
+            { id: 'trades', label: 'Trade History', badge: trades.length },
+          ]}
+        />
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={async () => {
-              await Promise.all([
-                queryClient.invalidateQueries({ queryKey: ['sheet'] }),
-                queryClient.invalidateQueries({ queryKey: ['portfolio'] }),
-                queryClient.refetchQueries({ queryKey: ['sheet', 'Trades', 'active'] }),
-                queryClient.refetchQueries({ queryKey: ['portfolio'] }),
-              ]);
-              toast.success('Holdings & live quotes refreshed! 📈');
-            }}
-            disabled={isPortfolioLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-white bg-white/90 dark:bg-zinc-900/90 hover:bg-slate-100 dark:hover:bg-zinc-800 border border-slate-200 dark:border-white/[0.08] shadow-sm transition-all active:scale-95 cursor-pointer touch-manipulation disabled:opacity-50"
-            title="Force refresh live quotes"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isPortfolioLoading ? 'animate-spin text-emerald-800 dark:text-emerald-400' : 'text-slate-600 dark:text-zinc-400'}`} />
-            <span>Refresh Live Quotes</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={async () => {
+            await Promise.all([
+              queryClient.invalidateQueries({ queryKey: ['sheet'] }),
+              queryClient.invalidateQueries({ queryKey: ['portfolio'] }),
+              queryClient.refetchQueries({ queryKey: ['sheet', 'Trades', 'active'] }),
+              queryClient.refetchQueries({ queryKey: ['portfolio'] }),
+            ]);
+            toast.success('Holdings & live quotes refreshed!');
+          }}
+          disabled={isPortfolioLoading}
+          className="inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-full text-xs font-semibold text-foreground border border-[var(--hairline)] bg-[var(--surface-elevated)] hover:border-foreground/25 transition-all active:scale-95 cursor-pointer touch-manipulation disabled:opacity-50 shrink-0"
+          title="Force refresh live quotes"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${isPortfolioLoading ? 'animate-spin' : ''}`} style={{ color: isPortfolioLoading ? 'var(--volt)' : undefined }} />
+          <span>Refresh Live Quotes</span>
+        </button>
       </div>
 
       {/* Main Content Area */}
@@ -1525,8 +1511,8 @@ export default function InvestmentsPage() {
           {/* Holdings Allocation and Breakdown */}
           {holdings.length > 0 && allocationData.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-5 rounded-3xl border border-black/[0.08] dark:border-white/[0.08] bg-card  shadow-[0_1px_2px_rgba(17,20,24,0.03)] flex flex-col items-center justify-center">
-                <h3 className="text-xs uppercase font-semibold tracking-wider text-slate-700 dark:text-zinc-300 mb-2">Asset Allocation</h3>
+              <div className="atelier-card p-5 flex flex-col items-center justify-center">
+                <h3 className="text-xs font-semibold text-muted-foreground mb-2">Asset Allocation</h3>
                 <div className="h-44 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -1550,23 +1536,21 @@ export default function InvestmentsPage() {
                 </div>
               </div>
 
-              <div className="md:col-span-2 p-5 rounded-3xl border border-black/[0.08] dark:border-white/[0.08] bg-card  shadow-[0_1px_2px_rgba(17,20,24,0.03)] flex flex-col justify-center gap-3">
-                <h3 className="text-xs uppercase font-semibold tracking-wider text-slate-600 dark:text-zinc-400">Class Distribution</h3>
-                <div className="space-y-2.5">
+              <div className="md:col-span-2 atelier-card p-5 flex flex-col justify-center gap-3">
+                <h3 className="text-xs font-semibold text-muted-foreground">Class Distribution</h3>
+                <div className="space-y-3">
                   {allocationData.map((item) => {
                     const percent = totalMarketValue > 0 ? (item.value / totalMarketValue) * 100 : 0;
                     return (
-                      <div key={item.name} className="space-y-1">
+                      <div key={item.name} className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
                             <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                            <span className="text-slate-700 dark:text-zinc-300 font-medium">{item.name}</span>
+                            <span className="text-foreground font-medium">{item.name}</span>
                           </div>
-                          <span className="text-slate-600 dark:text-zinc-400 font-mono">RM{'\u00A0'}{item.value.toFixed(2)} ({percent.toFixed(1)}%)</span>
+                          <span className="text-muted-foreground num-hero kinova-money">RM{'\u00A0'}{item.value.toFixed(2)} ({percent.toFixed(1)}%)</span>
                         </div>
-                        <div className="h-1.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                          <div className="h-full rounded-full" style={{ width: `${percent}%`, backgroundColor: item.color }} />
-                        </div>
+                        <KineticProgressTrack percent={percent} customColor={item.color} heightClass="h-1.5" />
                       </div>
                     );
                   })}
@@ -1577,45 +1561,21 @@ export default function InvestmentsPage() {
 
           {/* Holdings Sub-Filter & Positions Header */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex items-center gap-1 p-1 rounded-2xl bg-white/90 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] shadow-sm text-xs">
-              <button
-                type="button"
-                onClick={() => setHoldingFilter('active')}
-                className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
-                  holdingFilter === 'active'
-                    ? 'bg-[#0D6E52] dark:bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Active Holdings ({activeHoldings.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setHoldingFilter('closed')}
-                className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
-                  holdingFilter === 'closed'
-                    ? 'bg-[#0D6E52] dark:bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Closed Positions ({closedPositions.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setHoldingFilter('all')}
-                className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
-                  holdingFilter === 'all'
-                    ? 'bg-[#0D6E52] dark:bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                All ({allPositions.length})
-              </button>
-            </div>
-            <div className="text-xs text-slate-500 dark:text-zinc-400 font-medium">
+            <SegmentedPillTabs
+              layoutId="stocks-holding-filter"
+              value={holdingFilter}
+              onChange={setHoldingFilter}
+              ariaLabel="Holding status"
+              items={[
+                { id: 'active', label: 'Active', badge: activeHoldings.length },
+                { id: 'closed', label: 'Closed', badge: closedPositions.length },
+                { id: 'all', label: 'All', badge: allPositions.length },
+              ]}
+            />
+            <div className="text-xs text-muted-foreground">
               {holdingFilter === 'closed'
-                ? 'Historical positions sold or trimmed with locked Realized P&L'
-                : 'Active positions tracking units, average buy price, capital used & live returns'}
+                ? 'Closed or trimmed positions with locked Realized P&L'
+                : 'Live units, cost basis, market value & returns'}
             </div>
           </div>
 

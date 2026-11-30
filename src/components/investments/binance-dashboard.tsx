@@ -29,8 +29,12 @@ import {
 import { toast } from 'sonner';
 import { AnimatedNumber } from '@/components/shared/animated-number';
 import { ThemeChartTooltip } from '@/components/shared/theme-chart-tooltip';
-import { CockpitPageHeading } from '@/components/money-cockpit/cockpit-page-heading';
 import { CockpitModal, CockpitModalHeader } from '@/components/money-cockpit/cockpit-modal';
+import {
+  SegmentedPillTabs,
+  SpotlightSurface,
+  KineticProgressTrack,
+} from '@/components/monolith/kinetic-primitives';
 import { confirmAction } from '@/stores/confirm-dialog-store';
 import {
   TargetCostCalculatorCard,
@@ -149,6 +153,38 @@ export function BinanceDashboard() {
       const t = data.analytics.totals;
       const unrealizedUsd = costBasisMethod === 'fifo' ? t.unrealizedPnlFifoUsd : t.unrealizedPnlWeightedUsd;
       const realizedUsd = costBasisMethod === 'fifo' ? t.realizedPnlFifoUsd : t.realizedPnlWeightedUsd;
+
+      const list = data.analytics.holdings || [];
+      const sumKind = (items: BinanceHoldingSummary[]) => {
+        const valueUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? h.marketValueUsd : 0), 0);
+        const valueMyr = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? h.marketValueMyr : 0), 0);
+        const costUsd = items.reduce(
+          (s, h) => s + (h.totalQty > 1e-8 ? (costBasisMethod === 'fifo' ? h.totalCostFifoUsd : h.totalCostWeightedUsd) : 0),
+          0
+        );
+        const unrlUsd = items.reduce(
+          (s, h) => s + (costBasisMethod === 'fifo' ? h.unrealizedPnlFifoUsd : h.unrealizedPnlWeightedUsd),
+          0
+        );
+        const realUsd = items.reduce(
+          (s, h) => s + (costBasisMethod === 'fifo' ? h.realizedPnlFifoUsd : h.realizedPnlWeightedUsd),
+          0
+        );
+        return {
+          valueUsd,
+          valueMyr,
+          costBasisMyr: costUsd * usdToMyr,
+          unrealizedPnlUsd: unrlUsd,
+          unrealizedPnlMyr: unrlUsd * usdToMyr,
+          realizedPnlUsd: realUsd,
+          realizedPnlMyr: realUsd * usdToMyr,
+          count: items.filter((h) => h.totalQty > 1e-8).length,
+        };
+      };
+
+      const cryptoItems = list.filter((h) => h.assetKind !== 'Stock');
+      const stockItems = list.filter((h) => h.assetKind === 'Stock');
+
       saveInvestmentRollup({
         source: 'binance',
         totalValueUsd: t.totalValueUsd,
@@ -157,6 +193,8 @@ export function BinanceDashboard() {
         unrealizedPnlMyr: unrealizedUsd * usdToMyr,
         realizedPnlUsd: realizedUsd,
         realizedPnlMyr: realizedUsd * usdToMyr,
+        cryptoBreakdown: sumKind(cryptoItems),
+        stocksBreakdown: sumKind(stockItems),
         updatedAt: new Date().toISOString(),
       });
     } catch {
@@ -421,20 +459,52 @@ export function BinanceDashboard() {
     return items;
   }, [holdings, toDisplay]);
 
+  const cryptoBreakdown = useMemo(() => {
+    const items = holdings.filter((h) => h.assetKind !== 'Stock');
+    const valueUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? h.marketValueUsd : 0), 0);
+    const unrlUsd = items.reduce((s, h) => s + (costBasisMethod === 'fifo' ? h.unrealizedPnlFifoUsd : h.unrealizedPnlWeightedUsd), 0);
+    const realUsd = items.reduce((s, h) => s + (costBasisMethod === 'fifo' ? h.realizedPnlFifoUsd : h.realizedPnlWeightedUsd), 0);
+    const costUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? (costBasisMethod === 'fifo' ? h.totalCostFifoUsd : h.totalCostWeightedUsd) : 0), 0);
+    return {
+      count: items.filter((h) => h.totalQty > 1e-8).length,
+      valueUsd,
+      unrealizedUsd: unrlUsd,
+      realizedUsd: realUsd,
+      totalPnlUsd: unrlUsd + realUsd,
+      pct: costUsd > 0 ? (unrlUsd / costUsd) * 100 : 0,
+    };
+  }, [holdings, costBasisMethod]);
+
+  const binanceStockBreakdown = useMemo(() => {
+    const items = holdings.filter((h) => h.assetKind === 'Stock');
+    const valueUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? h.marketValueUsd : 0), 0);
+    const unrlUsd = items.reduce((s, h) => s + (costBasisMethod === 'fifo' ? h.unrealizedPnlFifoUsd : h.unrealizedPnlWeightedUsd), 0);
+    const realUsd = items.reduce((s, h) => s + (costBasisMethod === 'fifo' ? h.realizedPnlFifoUsd : h.realizedPnlWeightedUsd), 0);
+    const costUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? (costBasisMethod === 'fifo' ? h.totalCostFifoUsd : h.totalCostWeightedUsd) : 0), 0);
+    return {
+      count: items.filter((h) => h.totalQty > 1e-8).length,
+      valueUsd,
+      unrealizedUsd: unrlUsd,
+      realizedUsd: realUsd,
+      totalPnlUsd: unrlUsd + realUsd,
+      pct: costUsd > 0 ? (unrlUsd / costUsd) * 100 : 0,
+    };
+  }, [holdings, costBasisMethod]);
+
   // Auth / Config states
   if (!isLoading && (httpStatus === 401 || httpStatus === 403)) {
     return (
-      <div className="cockpit-module-page">
-        <CockpitPageHeading
-          title="Binance Portfolio"
-          description="Isolated Spot & Funding crypto dashboard"
-        />
-        <div className="p-6 sm:p-8 rounded-3xl border border-amber-500/30 bg-white/90 dark:bg-zinc-900/50 space-y-3">
-          <div className="flex items-center gap-2.5 text-amber-800 dark:text-amber-300 font-bold text-base">
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Binance</h1>
+          <p className="text-xs text-muted-foreground">Crypto &amp; tokenized stocks portfolio</p>
+        </div>
+        <div className="atelier-card p-6 sm:p-8 space-y-3">
+          <div className="flex items-center gap-2.5 text-[var(--amber)] font-bold text-base">
             <ShieldCheck className="h-5 w-5" />
             <span>{httpStatus === 401 ? 'Sign in required' : 'Owner-Only Access'}</span>
           </div>
-          <p className="text-sm text-slate-600 dark:text-zinc-300">
+          <p className="text-sm text-muted-foreground">
             {payload?.error || 'Sign in with the workspace owner Google account to view the Binance dashboard.'}
           </p>
         </div>
@@ -444,12 +514,12 @@ export function BinanceDashboard() {
 
   if (!isLoading && payload?.configured === false) {
     return (
-      <div className="cockpit-module-page">
-        <CockpitPageHeading
-          title="Binance Portfolio"
-          description="Connect a Read-Only Binance API key via Vercel + Fixie static proxy"
-        />
-        <div className="p-6 sm:p-8 rounded-3xl border border-amber-500/30 bg-white/95 dark:bg-zinc-900/60 space-y-5">
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Binance</h1>
+          <p className="text-xs text-muted-foreground">Connect a Read-Only Binance API key via Vercel + Fixie static proxy</p>
+        </div>
+        <div className="atelier-card p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-3">
             <div className="h-11 w-11 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center">
               <KeyRound className="h-5 w-5" />
@@ -493,89 +563,90 @@ export function BinanceDashboard() {
   const moneyPrefix = displayCurrency === 'MYR' ? 'RM ' : '$';
 
   return (
-    <div className="cockpit-module-page">
-      <CockpitPageHeading
-        title="Binance Portfolio"
-        description="Spot & Funding holdings, Net Funded In, Realized/Unrealized PnL & Limit Buy Simulator (isolated from Flow)"
-        action={(
-          <div className="flex flex-col items-start sm:items-end gap-2 w-full sm:w-auto">
-            <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">Binance Portfolio</h1>
+          <p className="text-xs text-muted-foreground">Crypto &amp; tokenized stocks — isolated from daily cashflow</p>
+        </div>
+
+        <div className="flex flex-col items-start sm:items-end gap-2 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={isSyncing}
+              onClick={() => handleSyncBinance(false)}
+              className="monolith-btn-primary !min-h-[38px] !px-4 text-xs disabled:opacity-50"
+            >
+              {isSyncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+              <span>{isSyncing ? 'Syncing...' : 'Sync Binance'}</span>
+            </button>
+
+            <div className="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] overflow-hidden">
+              <select
+                aria-label="Full sync history lookback"
+                value={lookbackDays}
+                onChange={(e) => setLookbackDays(Number(e.target.value))}
+                className="pl-3 pr-1.5 py-2 text-xs font-semibold bg-transparent text-foreground border-r border-[var(--hairline)] focus:outline-none"
+              >
+                <option value={365}>1Y</option>
+                <option value={730}>2Y</option>
+                <option value={1095}>3Y</option>
+              </select>
               <button
                 type="button"
                 disabled={isSyncing}
-                onClick={() => handleSyncBinance(false)}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 active:scale-[0.97] text-white text-xs font-semibold shadow-lg shadow-amber-500/20 flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+                onClick={() => handleSyncBinance(true)}
+                className="px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-black/[0.04] dark:hover:bg-white/[0.05] cursor-pointer disabled:opacity-50"
               >
-                {isSyncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                <span>{isSyncing ? 'Syncing...' : 'Sync Binance'}</span>
-              </button>
-
-              <div className="inline-flex items-center rounded-xl border border-amber-500/35 bg-white/90 dark:bg-zinc-900/80 overflow-hidden">
-                <select
-                  aria-label="Full sync history lookback"
-                  value={lookbackDays}
-                  onChange={(e) => setLookbackDays(Number(e.target.value))}
-                  className="px-2 py-2 text-[11px] font-semibold bg-transparent text-slate-700 dark:text-zinc-300 border-r border-amber-500/20 focus:outline-none"
-                >
-                  <option value={365}>1Y</option>
-                  <option value={730}>2Y</option>
-                  <option value={1095}>3Y</option>
-                </select>
-                <button
-                  type="button"
-                  disabled={isSyncing}
-                  onClick={() => handleSyncBinance(true)}
-                  className="px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 cursor-pointer disabled:opacity-50"
-                >
-                  Full Re-Sync
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setCalcModalAsset(calculatorOptions[0] || null);
-                  setIsCalcModalOpen(true);
-                }}
-                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg flex items-center gap-1.5 cursor-pointer"
-              >
-                <Target className="h-3.5 w-3.5" />
-                <span>Target Price</span>
+                Full re-sync
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-[10px] text-slate-500 dark:text-zinc-400">
-              <span>
-                {payload?.lastSyncAt
-                  ? `Last full sync ${new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(payload.lastSyncAt))}`
-                  : 'Run Sync Binance to import P2P, deposits & trade PnL'}
-              </span>
-              {payload?.proxyEnabled && (
-                <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold">
-                  Fixie Proxy
-                </span>
-              )}
-              {payload?.keyType && (
-                <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 font-mono uppercase">
-                  {payload.keyType}
-                </span>
-              )}
-            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCalcModalAsset(calculatorOptions[0] || null);
+                setIsCalcModalOpen(true);
+              }}
+              className="min-h-[38px] px-3.5 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] active:scale-[0.97] text-foreground text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+            >
+              <Target className="h-3.5 w-3.5 text-[var(--amber)]" />
+              <span>Target Price</span>
+            </button>
           </div>
-        )}
-      />
+          <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            <span>
+              {payload?.lastSyncAt
+                ? `Last Binance sync ${new Intl.DateTimeFormat('en-MY', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kuala_Lumpur' }).format(new Date(payload.lastSyncAt))}`
+                : 'Tap Sync Binance to import funding & trades'}
+            </span>
+            {payload?.proxyEnabled && (
+              <span className="px-2 py-0.5 rounded-full border border-[var(--hairline)] text-[10px] font-semibold">
+                Fixie Proxy
+              </span>
+            )}
+            {payload?.keyType && (
+              <span className="px-2 py-0.5 rounded-full border border-[var(--hairline)] text-[10px] uppercase">
+                {payload.keyType}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
 
       {/* API / History Prompt Banners */}
       {payload?.error && (
-        <div className="p-4 rounded-2xl border border-rose-500/35 bg-rose-500/10 text-rose-900 dark:text-rose-200 text-xs flex items-start gap-2.5">
+        <div className="atelier-card p-4 border-[var(--coral)]/35 text-[var(--coral)] text-xs flex items-start gap-2.5">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{payload.error}</span>
         </div>
       )}
 
       {Array.isArray(payload?.warnings) && payload.warnings.length > 0 && (
-        <div className="p-3.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 text-xs space-y-1">
+        <div className="atelier-card p-3.5 border-[var(--amber)]/35 text-xs space-y-1">
           {payload.warnings.slice(0, 4).map((w, idx) => (
-            <div key={idx} className="flex items-start gap-2">
+            <div key={idx} className="flex items-start gap-2 text-[var(--amber)]">
               <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
               <span>{w}</span>
             </div>
@@ -584,182 +655,208 @@ export function BinanceDashboard() {
       )}
 
       {!isLoading && payload?.configured && !payload?.hasSyncedHistory && (
-        <div className="p-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-950 dark:text-amber-200 text-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="atelier-card p-4 text-xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <Sparkles className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <Sparkles className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--volt)' }} />
             <div>
-              <strong className="block">Live Spot & Funding balances loaded!</strong>
-              <span>Click <strong>Sync Binance</strong> to import your P2P/Fiat/On-chain funding history and Spot trades so Net Funded In and Realized/Unrealized PnL populate automatically.</span>
+              <strong className="block text-foreground">Live Spot &amp; Funding balances loaded</strong>
+              <span className="text-muted-foreground">Sync Binance to import funding deposits and spot trades for full P&amp;L.</span>
             </div>
           </div>
           <button
             type="button"
             disabled={isSyncing}
             onClick={() => handleSyncBinance(false)}
-            className="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
+            className="monolith-btn-primary !min-h-[34px] !px-3.5 text-xs"
           >
             Sync History Now
           </button>
         </div>
       )}
 
-      {/* Display Controls Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">Currency:</span>
-            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-zinc-800/80 p-0.5 border border-slate-200 dark:border-zinc-700/60 text-xs">
-              {(['USD', 'MYR'] as const).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setDisplayCurrency(c)}
-                  className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
-                    displayCurrency === c
-                      ? 'bg-white dark:bg-zinc-900 text-amber-700 dark:text-amber-300 shadow-xs'
-                      : 'text-slate-600 dark:text-zinc-400'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+      {/* KINOVA KINETIC PORTFOLIO HERO */}
+      <SpotlightSurface className="p-5 sm:p-7 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-muted-foreground">Binance Total Value</span>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold num-hero kinova-money"
+              style={{
+                backgroundColor: unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)',
+                color: unrealizedUsd >= 0 ? 'var(--volt-fg)' : '#FFFFFF',
+              }}
+            >
+              {unrealizedPct >= 0 ? '+' : ''}{unrealizedPct.toFixed(2)}%
+            </span>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">Cost Basis:</span>
-            <div className="inline-flex rounded-xl bg-slate-100 dark:bg-zinc-800/80 p-0.5 border border-slate-200 dark:border-zinc-700/60 text-xs">
-              {(['fifo', 'weighted'] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setCostBasisMethod(m)}
-                  className={`px-2.5 py-1 rounded-lg font-semibold cursor-pointer ${
-                    costBasisMethod === m
-                      ? 'bg-white dark:bg-zinc-900 text-emerald-600 dark:text-emerald-400 shadow-xs'
-                      : 'text-slate-600 dark:text-zinc-400'
-                  }`}
-                >
-                  {m === 'fifo' ? 'FIFO' : 'Weighted Avg'}
-                </button>
-              ))}
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <SegmentedPillTabs
+              layoutId="binance-currency-toggle"
+              value={displayCurrency}
+              onChange={setDisplayCurrency}
+              ariaLabel="Display currency"
+              items={[
+                { id: 'MYR', label: 'MYR' },
+                { id: 'USD', label: 'USD' },
+              ]}
+            />
+            <SegmentedPillTabs
+              layoutId="binance-cost-basis"
+              value={costBasisMethod}
+              onChange={setCostBasisMethod}
+              ariaLabel="Cost basis method"
+              items={[
+                { id: 'fifo', label: 'FIFO' },
+                { id: 'weighted', label: 'Weighted' },
+              ]}
+            />
           </div>
         </div>
 
-        <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
-          FX: 1 USD = RM {usdToMyr.toFixed(4)}
-        </span>
+        <div className="text-[40px] sm:text-[56px] leading-[1.02] font-bold num-hero text-foreground kinova-money">
+          <AnimatedNumber value={toDisplay(totals?.totalValueUsd || 0)} prefix={moneyPrefix} animateOnMount />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground kinova-money">
+          <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1">
+            Spot {fmtUsd(totals?.spotValueUsd || 0, 0)} · Funding {fmtUsd(totals?.fundingValueUsd || 0, 0)}
+          </span>
+          <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1">
+            Net Funded{' '}
+            <strong className="font-semibold text-foreground num-hero">
+              {moneyPrefix}
+              {(displayCurrency === 'MYR' ? (fundingSummary?.netFundedMyr || 0) : (fundingSummary?.netFundedUsd || 0)).toLocaleString('en-MY', { maximumFractionDigits: 0 })}
+            </strong>
+          </span>
+          <span className="rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1">
+            FX 1 USD = RM {usdToMyr.toFixed(4)}
+          </span>
+        </div>
+      </SpotlightSurface>
+
+      {/* CRYPTO vs BINANCE STOCKS SIDE-BY-SIDE P&L COMPARISON */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('holdings');
+            setHoldingFilter('crypto');
+          }}
+          className={`text-left atelier-card p-5 space-y-2.5 cursor-pointer active:scale-[0.99] transition-all ${
+            activeTab === 'holdings' && holdingFilter === 'crypto' ? 'ring-1 ring-[var(--amber)]' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--amber)]" />
+              <span>Crypto Assets ({cryptoBreakdown.count})</span>
+            </span>
+            <span className="text-[11px] font-medium text-muted-foreground">Tap to filter →</span>
+          </div>
+          <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
+            <AnimatedNumber value={toDisplay(cryptoBreakdown.valueUsd)} prefix={moneyPrefix} animateOnMount />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs num-hero kinova-money">
+            <span className="text-muted-foreground">
+              Unrealized{' '}
+              <strong style={{ color: cryptoBreakdown.unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
+                {fmtSignedMoney(toDisplay(cryptoBreakdown.unrealizedUsd), displayCurrency)}
+              </strong>
+            </span>
+            <span className="text-muted-foreground">
+              Realized{' '}
+              <strong style={{ color: cryptoBreakdown.realizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
+                {fmtSignedMoney(toDisplay(cryptoBreakdown.realizedUsd), displayCurrency)}
+              </strong>
+            </span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('holdings');
+            setHoldingFilter('stocks');
+          }}
+          className={`text-left atelier-card p-5 space-y-2.5 cursor-pointer active:scale-[0.99] transition-all ${
+            activeTab === 'holdings' && holdingFilter === 'stocks' ? 'ring-1 ring-[var(--volt)]' : ''
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
+              <span className="h-2.5 w-2.5 rounded-full bg-[var(--volt)]" />
+              <span>Binance Stocks / bStocks ({binanceStockBreakdown.count})</span>
+            </span>
+            <span className="text-[11px] font-medium text-muted-foreground">Tap to filter →</span>
+          </div>
+          <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
+            <AnimatedNumber value={toDisplay(binanceStockBreakdown.valueUsd)} prefix={moneyPrefix} animateOnMount />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs num-hero kinova-money">
+            <span className="text-muted-foreground">
+              Unrealized{' '}
+              <strong style={{ color: binanceStockBreakdown.unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
+                {fmtSignedMoney(toDisplay(binanceStockBreakdown.unrealizedUsd), displayCurrency)}
+              </strong>
+            </span>
+            <span className="text-muted-foreground">
+              Realized{' '}
+              <strong style={{ color: binanceStockBreakdown.realizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
+                {fmtSignedMoney(toDisplay(binanceStockBreakdown.realizedUsd), displayCurrency)}
+              </strong>
+            </span>
+          </div>
+        </button>
       </div>
 
-      {/* 5 KPI Command Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 sm:p-5 rounded-3xl border border-amber-500/30 bg-white/90 dark:bg-zinc-900/50 shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">Total Binance</span>
-            <div className="h-8 w-8 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center border border-amber-500/20">
-              <Coins className="h-4 w-4" />
-            </div>
+      {/* Horizontal KPI SwipeDeck matching /investments */}
+      <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory py-0.5">
+        <div className="snap-start shrink-0 w-[76vw] sm:w-[235px] atelier-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+            <span>Unrealized P&amp;L</span>
+            {unrealizedUsd >= 0 ? (
+              <TrendingUp className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
+            ) : (
+              <TrendingDown className="h-3.5 w-3.5 text-[var(--coral)]" />
+            )}
           </div>
-          <div className="mt-2.5 text-xl sm:text-2xl font-black font-mono text-slate-950 dark:text-white">
-            <AnimatedNumber value={toDisplay(totals?.totalValueUsd || 0)} prefix={moneyPrefix} animateOnMount />
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 font-mono truncate">
-            Spot {fmtUsd(totals?.spotValueUsd || 0, 0)} · Funding {fmtUsd(totals?.fundingValueUsd || 0, 0)}
-          </p>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/50 shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">Net Funded In</span>
-            <div className="h-8 w-8 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center border border-emerald-500/20">
-              <Wallet className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="mt-2.5 text-xl sm:text-2xl font-black font-mono text-slate-950 dark:text-white">
-            <AnimatedNumber
-              value={displayCurrency === 'MYR' ? (fundingSummary?.netFundedMyr || 0) : (fundingSummary?.netFundedUsd || 0)}
-              prefix={moneyPrefix}
-              animateOnMount
-            />
-          </div>
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 font-mono truncate">
-            In {fmtUsd(fundingSummary?.totalDepositedUsd || 0, 0)} · Out {fmtUsd(fundingSummary?.totalWithdrawnUsd || 0, 0)}
-          </p>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/50 shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">Unrealized PnL</span>
-            <div className={`h-8 w-8 rounded-xl flex items-center justify-center border ${
-              unrealizedUsd >= 0
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20'
-            }`}>
-              {unrealizedUsd >= 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-            </div>
-          </div>
-          <div className={`mt-2.5 text-xl sm:text-2xl font-black font-mono ${
-            unrealizedUsd >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
-          }`}>
+          <div
+            className="text-2xl sm:text-[26px] font-bold num-hero kinova-money"
+            style={{ color: unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}
+          >
             <AnimatedNumber value={toDisplay(unrealizedUsd)} prefix={moneyPrefix} showPlus animateOnMount />
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 font-mono truncate">
+          <p className="text-xs text-muted-foreground truncate">
             {unrealizedPct >= 0 ? '+' : ''}{unrealizedPct.toFixed(2)}% on tracked cost
           </p>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/50 shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">Realized PnL</span>
-            <div className={`h-8 w-8 rounded-xl flex items-center justify-center border ${
-              realizedUsd >= 0
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                : 'bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/20'
-            }`}>
-              <Activity className="h-4 w-4" />
-            </div>
+        <div className="snap-start shrink-0 w-[76vw] sm:w-[235px] atelier-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+            <span>Realized P&amp;L</span>
+            <Activity className="h-3.5 w-3.5 text-[var(--volt)]" />
           </div>
-          <div className={`mt-2.5 text-xl sm:text-2xl font-black font-mono ${
-            realizedUsd >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
-          }`}>
+          <div
+            className="text-2xl sm:text-[26px] font-bold num-hero kinova-money"
+            style={{ color: realizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}
+          >
             <AnimatedNumber value={toDisplay(realizedUsd)} prefix={moneyPrefix} showPlus animateOnMount />
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 font-mono truncate">
+          <p className="text-xs text-muted-foreground truncate">
             Fees paid: {fmtUsd(totals?.totalFeesUsd || 0)}
           </p>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="col-span-2 sm:col-span-1 p-4 sm:p-5 rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/50 shadow-lg"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] uppercase tracking-wider text-slate-600 dark:text-zinc-400 font-semibold">True Net Return</span>
-            <div className="h-8 w-8 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-400 flex items-center justify-center border border-amber-500/20">
-              <DollarSign className="h-4 w-4" />
-            </div>
+        <div className="snap-start shrink-0 w-[76vw] sm:w-[235px] atelier-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+            <span>True Net Return</span>
+            <DollarSign className="h-3.5 w-3.5 text-[var(--amber)]" />
           </div>
-          <div className={`mt-2.5 text-xl sm:text-2xl font-black font-mono ${
-            (totals?.trueNetReturnUsd || 0) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
-          }`}>
+          <div
+            className="text-2xl sm:text-[26px] font-bold num-hero kinova-money"
+            style={{ color: (totals?.trueNetReturnUsd || 0) >= 0 ? 'var(--volt)' : 'var(--coral)' }}
+          >
             <AnimatedNumber
               value={displayCurrency === 'MYR' ? (totals?.trueNetReturnMyr || 0) : (totals?.trueNetReturnUsd || 0)}
               prefix={moneyPrefix}
@@ -767,18 +864,35 @@ export function BinanceDashboard() {
               animateOnMount
             />
           </div>
-          <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-1 font-mono truncate">
+          <p className="text-xs text-muted-foreground truncate">
             {(totals?.trueNetReturnPct || 0) >= 0 ? '+' : ''}{(totals?.trueNetReturnPct || 0).toFixed(2)}% vs Net Funded
           </p>
-        </motion.div>
+        </div>
+
+        <div className="snap-start shrink-0 w-[76vw] sm:w-[235px] atelier-card p-5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
+            <span>Net Funded In</span>
+            <Wallet className="h-3.5 w-3.5 text-[var(--volt)]" />
+          </div>
+          <div className="text-2xl sm:text-[26px] font-bold num-hero text-foreground kinova-money">
+            <AnimatedNumber
+              value={displayCurrency === 'MYR' ? (fundingSummary?.netFundedMyr || 0) : (fundingSummary?.netFundedUsd || 0)}
+              prefix={moneyPrefix}
+              animateOnMount
+            />
+          </div>
+          <p className="text-xs text-muted-foreground truncate">
+            In {fmtUsd(fundingSummary?.totalDepositedUsd || 0, 0)} · Out {fmtUsd(fundingSummary?.totalWithdrawnUsd || 0, 0)}
+          </p>
+        </div>
       </div>
 
       {/* Allocation & Wallet Distribution */}
       {allocationData.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-5 rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white/90 dark:bg-zinc-900/40 flex flex-col items-center justify-center">
-            <h3 className="text-xs uppercase font-semibold tracking-wider text-slate-600 dark:text-zinc-400 mb-2">
-              Crypto Allocation
+          <div className="atelier-card p-5 flex flex-col items-center justify-center">
+            <h3 className="text-xs font-semibold text-muted-foreground mb-2">
+              Asset Allocation
             </h3>
             <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -803,32 +917,30 @@ export function BinanceDashboard() {
             </div>
           </div>
 
-          <div className="md:col-span-2 p-5 rounded-3xl border border-slate-200 dark:border-white/[0.08] bg-white/90 dark:bg-zinc-900/40 flex flex-col justify-center gap-3">
+          <div className="md:col-span-2 atelier-card p-5 flex flex-col justify-center gap-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs uppercase font-semibold tracking-wider text-slate-600 dark:text-zinc-400">
-                Top Holdings & Wallet Split
+              <h3 className="text-xs font-semibold text-muted-foreground">
+                Top Holdings Distribution
               </h3>
-              <span className="text-[11px] font-mono text-slate-500 dark:text-zinc-400">
+              <span className="text-xs text-muted-foreground">
                 Stablecoins: {fmtUsd(totals?.stablecoinValueUsd || 0)}
               </span>
             </div>
-            <div className="space-y-2.5">
+            <div className="space-y-3">
               {allocationData.map((item) => {
                 const pct = (totals?.totalValueUsd || 0) > 0 ? (item.usd / (totals?.totalValueUsd || 1)) * 100 : 0;
                 return (
-                  <div key={item.name} className="space-y-1">
+                  <div key={item.name} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                        <span className="font-semibold text-slate-800 dark:text-zinc-200">{item.name}</span>
+                        <span className="font-medium text-foreground">{item.name}</span>
                       </div>
-                      <span className="font-mono text-slate-600 dark:text-zinc-400">
+                      <span className="text-muted-foreground num-hero kinova-money">
                         {moneyPrefix}{item.value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({pct.toFixed(1)}%)
                       </span>
                     </div>
-                    <div className="h-1.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: item.color }} />
-                    </div>
+                    <KineticProgressTrack percent={pct} customColor={item.color} heightClass="h-1.5" />
                   </div>
                 );
               })}
@@ -837,39 +949,30 @@ export function BinanceDashboard() {
         </div>
       )}
 
-      {/* Workspace Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-white/[0.08] pb-3.5">
-        <div className="cockpit-segmented-control relative flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-white/90 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] shadow-xs">
-          {[
-            { id: 'holdings' as const, label: `Holdings (${holdings.length})` },
-            { id: 'funding' as const, label: `Funded In (${fundingEvents.length})` },
-            { id: 'trades' as const, label: `Trades & Convert (${trades.length})` },
-            { id: 'calculator' as const, label: 'Target Price Simulator' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative z-10 min-h-[38px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                activeTab === tab.id
-                  ? 'cockpit-segmented-pill border text-emerald-800 dark:text-emerald-200'
-                  : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      {/* Unified Workspace Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--hairline)] pb-4 pt-1">
+        <SegmentedPillTabs
+          layoutId="binance-workspace-tabs"
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Binance views"
+          items={[
+            { id: 'holdings', label: 'Holdings', badge: holdings.length },
+            { id: 'funding', label: 'Funded In', badge: fundingEvents.length },
+            { id: 'trades', label: 'Trades', badge: trades.length },
+            { id: 'calculator', label: 'Target Price' },
+          ]}
+        />
 
         {activeTab !== 'calculator' && (
           <div className="relative w-full sm:w-56">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search coin or symbol..."
-              className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30"
+              placeholder="Search coin or stock..."
+              className="w-full h-10 pl-9 pr-3 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[var(--volt)]"
             />
           </div>
         )}
@@ -879,37 +982,28 @@ export function BinanceDashboard() {
       {activeTab === 'holdings' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-white/90 dark:bg-zinc-950/80 border border-slate-200 dark:border-white/[0.08] text-xs">
-              {[
-                { id: 'active' as const, label: 'Active' },
-                { id: 'crypto' as const, label: 'Crypto' },
-                { id: 'stocks' as const, label: 'Stocks' },
-                { id: 'spot' as const, label: 'Spot' },
-                { id: 'funding' as const, label: 'Funding' },
-                { id: 'closed' as const, label: closedCount > 0 ? `Closed (${closedCount})` : 'Closed' },
-                { id: 'all' as const, label: 'All' },
-              ].map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setHoldingFilter(f.id)}
-                  className={`px-3 py-1.5 rounded-xl font-semibold cursor-pointer ${
-                    holdingFilter === f.id
-                      ? 'bg-[#0D6E52] dark:bg-emerald-600 text-white'
-                      : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <SegmentedPillTabs
+              layoutId="binance-holding-filters"
+              value={holdingFilter}
+              onChange={setHoldingFilter}
+              ariaLabel="Filter Binance holdings"
+              items={[
+                { id: 'active', label: 'Active' },
+                { id: 'crypto', label: 'Crypto' },
+                { id: 'stocks', label: 'Stocks' },
+                { id: 'spot', label: 'Spot' },
+                { id: 'funding', label: 'Funding' },
+                { id: 'closed', label: 'Closed', badge: closedCount || undefined },
+                { id: 'all', label: 'All' },
+              ]}
+            />
 
-            <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-zinc-400 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-muted-foreground cursor-pointer">
               <input
                 type="checkbox"
                 checked={hideDust}
                 onChange={(e) => setHideDust(e.target.checked)}
-                className="rounded border-slate-300"
+                className="rounded border-[var(--hairline)]"
               />
               <span>Hide dust (&lt;$1)</span>
             </label>

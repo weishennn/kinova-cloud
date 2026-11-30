@@ -37,12 +37,13 @@ export function SegmentedPillTabs<T extends string>({
   layoutId,
   ariaLabel = 'View options',
   className = '',
-}: SegmentedPillTabsProps<T>) {
+  fullWidth = false,
+}: SegmentedPillTabsProps<T> & { fullWidth?: boolean }) {
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1 rounded-2xl border border-[var(--hairline)] bg-black/[0.03] dark:bg-white/[0.04] p-1 overflow-x-auto no-scrollbar max-w-full ${className}`}
+      className={`${fullWidth ? 'flex w-full' : 'inline-flex max-w-full'} items-center gap-1 rounded-2xl border border-[var(--hairline)] bg-black/[0.03] dark:bg-white/[0.04] p-1 overflow-x-auto no-scrollbar ${className}`}
     >
       {items.map((item) => {
         const active = value === item.id;
@@ -56,7 +57,9 @@ export function SegmentedPillTabs<T extends string>({
               triggerHaptic();
               onChange(item.id);
             }}
-            className={`relative inline-flex items-center justify-center gap-1.5 shrink-0 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer touch-manipulation ${
+            className={`relative inline-flex items-center justify-center gap-1.5 ${
+              fullWidth ? 'flex-1 min-w-0' : 'shrink-0'
+            } whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer touch-manipulation ${
               active
                 ? 'text-[var(--volt-fg)]'
                 : 'text-muted-foreground hover:text-foreground'

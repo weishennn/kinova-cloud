@@ -245,7 +245,7 @@ export function InstallmentDashboard() {
   }
 
   return (
-    <div className="rounded-[22px] border border-black/[0.08] dark:border-white/[0.08] bg-card p-5 sm:p-6 shadow-[0_1px_2px_rgba(17,20,24,0.03)] space-y-5">
+    <div className="atelier-card p-5 sm:p-6 space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-black/[0.06] dark:border-white/[0.06] pb-4">
         <div className="flex items-center gap-3">
