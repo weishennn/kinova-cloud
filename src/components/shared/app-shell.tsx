@@ -412,18 +412,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-screen bg-background text-foreground selection:bg-emerald-500/30 overflow-x-clip antialiased money-cockpit-shell">
-      {/* Subtle drifting ambient aurora layer (keeps body pure #000000 / #FAF9F6) */}
+      {/* Multi-stop drifting ambient aurora canvas (keeps body pure #000000 / #FAF9F6) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 overflow-hidden z-0"
       >
         <div
-          className="absolute -top-28 -right-24 h-80 w-80 rounded-full blur-[110px] opacity-[0.06] dark:opacity-[0.12] animate-aurora-float"
-          style={{ background: 'var(--volt)' }}
+          className="absolute -top-32 inset-x-0 h-[440px] opacity-[0.14] dark:opacity-[0.24]"
+          style={{
+            background:
+              'radial-gradient(70% 70% at 50% 0%, var(--volt) 0%, var(--volt-2) 45%, transparent 82%)',
+          }}
         />
         <div
-          className="absolute top-[42%] -left-32 h-72 w-72 rounded-full blur-[120px] opacity-[0.04] dark:opacity-[0.08] animate-aurora-float"
-          style={{ background: 'var(--volt)', animationDelay: '-6s' }}
+          className="absolute -top-20 -right-20 h-96 w-96 rounded-full blur-[110px] opacity-[0.14] dark:opacity-[0.24] animate-aurora-float"
+          style={{ background: 'linear-gradient(135deg, var(--volt), var(--volt-2))' }}
+        />
+        <div
+          className="absolute top-[36%] -left-32 h-84 w-84 rounded-full blur-[120px] opacity-[0.11] dark:opacity-[0.18] animate-aurora-float"
+          style={{ background: 'linear-gradient(135deg, var(--volt-2), var(--volt-3))', animationDelay: '-6s' }}
+        />
+        <div
+          className="absolute bottom-[-8%] right-[10%] h-80 w-80 rounded-full blur-[130px] opacity-[0.09] dark:opacity-[0.15] animate-aurora-float"
+          style={{ background: 'linear-gradient(135deg, var(--volt-3), var(--volt))', animationDelay: '-10s' }}
         />
       </div>
       {/* Background Layer: Kinova AI & Pull-down Pill (Inspired by Ryt Bank) */}

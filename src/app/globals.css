@@ -67,6 +67,8 @@
   --input: rgba(10, 10, 12, 0.12);
   --ring: #1D4ED8;
   --volt: #1D4ED8;
+  --volt-2: #7C3AED;
+  --volt-3: #06B6D4;
   --volt-fg: #FFFFFF;
   --coral: #E11D48;
   --amber: #D97706;
@@ -103,6 +105,8 @@
   --input: rgba(255, 255, 255, 0.13);
   --ring: #D2FF28;
   --volt: #D2FF28;
+  --volt-2: #10B981;
+  --volt-3: #38BDF8;
   --volt-fg: #000000;
   --coral: #FF453A;
   --amber: #FFB800;
@@ -118,95 +122,115 @@ html[data-tone="purple"] {
   --primary: #7C3AED;
   --primary-foreground: #FFFFFF;
   --volt: #7C3AED;
+  --volt-2: #EC4899;
+  --volt-3: #6366F1;
   --volt-fg: #FFFFFF;
   --ring: #7C3AED;
   --chart-1: #7C3AED;
-  --surface-spotlight: rgba(124, 58, 237, 0.09);
+  --surface-spotlight: rgba(124, 58, 237, 0.12);
 }
 html.dark[data-tone="purple"] {
   --primary: #A855F7;
   --primary-foreground: #FFFFFF;
   --volt: #A855F7;
+  --volt-2: #EC4899;
+  --volt-3: #818CF8;
   --volt-fg: #FFFFFF;
   --ring: #A855F7;
   --chart-1: #A855F7;
-  --surface-spotlight: rgba(168, 85, 247, 0.14);
+  --surface-spotlight: rgba(168, 85, 247, 0.17);
 }
 
 html[data-tone="gold"] {
   --primary: #B45309;
   --primary-foreground: #FFFFFF;
   --volt: #B45309;
+  --volt-2: #E11D48;
+  --volt-3: #F59E0B;
   --volt-fg: #FFFFFF;
   --ring: #B45309;
   --chart-1: #B45309;
-  --surface-spotlight: rgba(217, 119, 6, 0.1);
+  --surface-spotlight: rgba(217, 119, 6, 0.12);
 }
 html.dark[data-tone="gold"] {
   --primary: #F59E0B;
   --primary-foreground: #0A0A0A;
   --volt: #F59E0B;
+  --volt-2: #FB7185;
+  --volt-3: #FDE047;
   --volt-fg: #0A0A0A;
   --ring: #F59E0B;
   --chart-1: #F59E0B;
-  --surface-spotlight: rgba(245, 158, 11, 0.14);
+  --surface-spotlight: rgba(245, 158, 11, 0.17);
 }
 
 html[data-tone="emerald"] {
   --primary: #0D6E52;
   --primary-foreground: #FFFFFF;
   --volt: #0D6E52;
+  --volt-2: #06B6D4;
+  --volt-3: #10B981;
   --volt-fg: #FFFFFF;
   --ring: #0D6E52;
   --chart-1: #0D6E52;
-  --surface-spotlight: rgba(13, 110, 82, 0.09);
+  --surface-spotlight: rgba(13, 110, 82, 0.11);
 }
 html.dark[data-tone="emerald"] {
   --primary: #10B981;
   --primary-foreground: #052E16;
   --volt: #10B981;
+  --volt-2: #2DD4BF;
+  --volt-3: #D2FF28;
   --volt-fg: #052E16;
   --ring: #10B981;
   --chart-1: #10B981;
-  --surface-spotlight: rgba(16, 185, 129, 0.14);
+  --surface-spotlight: rgba(16, 185, 129, 0.17);
 }
 
 html[data-tone="rose"] {
   --primary: #E11D48;
   --primary-foreground: #FFFFFF;
   --volt: #E11D48;
+  --volt-2: #9333EA;
+  --volt-3: #FB7185;
   --volt-fg: #FFFFFF;
   --ring: #E11D48;
   --chart-1: #E11D48;
-  --surface-spotlight: rgba(225, 29, 72, 0.085);
+  --surface-spotlight: rgba(225, 29, 72, 0.11);
 }
 html.dark[data-tone="rose"] {
   --primary: #FB7185;
   --primary-foreground: #1F0710;
   --volt: #FB7185;
+  --volt-2: #C084FC;
+  --volt-3: #F59E0B;
   --volt-fg: #1F0710;
   --ring: #FB7185;
   --chart-1: #FB7185;
-  --surface-spotlight: rgba(251, 113, 133, 0.14);
+  --surface-spotlight: rgba(251, 113, 133, 0.17);
 }
 
 html[data-tone="cyan"] {
   --primary: #0284C7;
   --primary-foreground: #FFFFFF;
   --volt: #0284C7;
+  --volt-2: #6366F1;
+  --volt-3: #2DD4BF;
   --volt-fg: #FFFFFF;
   --ring: #0284C7;
   --chart-1: #0284C7;
-  --surface-spotlight: rgba(2, 132, 199, 0.09);
+  --surface-spotlight: rgba(2, 132, 199, 0.11);
 }
 html.dark[data-tone="cyan"] {
   --primary: #38BDF8;
   --primary-foreground: #082F49;
   --volt: #38BDF8;
+  --volt-2: #818CF8;
+  --volt-3: #2DD4BF;
   --volt-fg: #082F49;
   --ring: #38BDF8;
   --chart-1: #38BDF8;
-  --surface-spotlight: rgba(56, 189, 248, 0.14);
+  --surface-spotlight: rgba(56, 189, 248, 0.17);
 }
 
 html,
@@ -274,6 +298,8 @@ body.modal-open nav[aria-label="Primary mobile navigation"] {
 }
 
 .monolith-btn-primary {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -281,14 +307,20 @@ body.modal-open nav[aria-label="Primary mobile navigation"] {
   min-height: 2.75rem;
   padding: 0.6rem 1.25rem;
   border-radius: 9999px;
-  background-color: var(--volt);
+  background: linear-gradient(135deg, var(--volt) 0%, color-mix(in srgb, var(--volt) 72%, var(--volt-2)) 100%);
   color: var(--volt-fg);
   font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--volt) 65%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 120ms ease, opacity 150ms ease;
+  transition: transform 140ms ease, filter 180ms ease, box-shadow 200ms ease, opacity 150ms ease;
+}
+
+.monolith-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 10px 28px -6px color-mix(in srgb, var(--volt) 75%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .monolith-btn-primary:active {
@@ -310,28 +342,51 @@ body.modal-open nav[aria-label="Primary mobile navigation"] {
 
 .atelier-card {
   position: relative;
+  overflow: hidden;
   border-radius: 1.5rem;
-  border: 1px solid var(--hairline);
-  background: var(--surface-elevated);
-  box-shadow: var(--surface-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  transition: border-color 220ms ease, box-shadow 220ms ease;
+  border: 1px solid color-mix(in srgb, var(--volt) 14%, var(--hairline));
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--volt) 11%, transparent) 0%, color-mix(in srgb, var(--volt-2) 7%, transparent) 55%, transparent 100%),
+    var(--surface-elevated);
+  box-shadow:
+    var(--surface-shadow),
+    0 12px 30px -18px color-mix(in srgb, var(--volt) 22%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 200ms ease;
 }
 
 .atelier-hero-surface {
   position: relative;
   overflow: hidden;
   border-radius: 1.75rem;
-  border: 1px solid var(--hairline);
+  border: 1px solid color-mix(in srgb, var(--volt) 26%, var(--hairline));
   background:
-    radial-gradient(110% 90% at 88% 0%, var(--surface-spotlight) 0%, transparent 58%),
+    radial-gradient(95% 85% at 92% 0%, color-mix(in srgb, var(--volt) 24%, transparent) 0%, transparent 60%),
+    radial-gradient(85% 80% at 4% 100%, color-mix(in srgb, var(--volt-2) 20%, transparent) 0%, transparent 62%),
+    radial-gradient(60% 60% at 50% 0%, color-mix(in srgb, var(--volt-3) 12%, transparent) 0%, transparent 70%),
     var(--surface-elevated);
   box-shadow:
     var(--surface-shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    0 24px 56px -24px color-mix(in srgb, var(--volt) 45%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
+}
+
+@keyframes gradient-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+.glory-gradient-text {
+  background: linear-gradient(120deg, var(--volt) 0%, var(--volt-2) 48%, var(--volt-3) 100%);
+  background-size: 200% 200%;
+  animation: gradient-flow 6s ease infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .atelier-hairline-edge {

@@ -469,18 +469,24 @@ export function CashflowCockpit() {
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={trendData} margin={{ top: 6, right: 0, left: 0, bottom: 0 }}>
                   <defs>
+                    <linearGradient id="cockpitVoltLine" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stopColor="var(--volt)" />
+                      <stop offset="55%" stopColor="var(--volt-2)" />
+                      <stop offset="100%" stopColor="var(--volt-3)" />
+                    </linearGradient>
                     <linearGradient id="cockpitVoltFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--volt)" stopOpacity={0.28} />
-                      <stop offset="100%" stopColor="var(--volt)" stopOpacity={0} />
+                      <stop offset="0%" stopColor="var(--volt)" stopOpacity={0.34} />
+                      <stop offset="65%" stopColor="var(--volt-2)" stopOpacity={0.08} />
+                      <stop offset="100%" stopColor="var(--volt-2)" stopOpacity={0} />
                     </linearGradient>
                     <linearGradient id="cockpitCoralFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="var(--coral)" stopOpacity={0.2} />
+                      <stop offset="0%" stopColor="var(--coral)" stopOpacity={0.24} />
                       <stop offset="100%" stopColor="var(--coral)" stopOpacity={0} />
                     </linearGradient>
                   </defs>
                   <XAxis dataKey="label" hide />
                   <Tooltip content={<ThemeChartTooltip />} />
-                  <Area type="monotone" dataKey="income" name="Income" stroke="var(--volt)" strokeWidth={2.3} fill="url(#cockpitVoltFill)" />
+                  <Area type="monotone" dataKey="income" name="Income" stroke="url(#cockpitVoltLine)" strokeWidth={2.5} fill="url(#cockpitVoltFill)" />
                   <Area type="monotone" dataKey="expense" name="Expenses" stroke="var(--coral)" strokeWidth={2} fill="url(#cockpitCoralFill)" />
                 </AreaChart>
               </ResponsiveContainer>

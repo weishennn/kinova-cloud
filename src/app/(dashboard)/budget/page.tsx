@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useDeferredValue } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -133,31 +133,48 @@ export default function BudgetPage() {
   );
 
   useEffect(() => {
-    const load = () => {
-      const saved = localStorage.getItem('cashflow_monthly_budget');
-      if (saved) {
-        const parsed = parseFloat(saved);
-        if (!isNaN(parsed) && parsed > 0) {
-          setMonthlyBudget(parsed);
-          setBudgetValue(saved);
+    const load = (ev?: Event) => {
+      const detail = (ev as CustomEvent<{ key?: string; value?: string; restored?: boolean }> | undefined)?.detail;
+      const key = detail?.key;
+
+      if (!key || detail?.restored || key === 'cashflow_monthly_budget') {
+        const saved = localStorage.getItem('cashflow_monthly_budget');
+        if (saved) {
+          const parsed = parseFloat(saved);
+          if (!isNaN(parsed) && parsed > 0) {
+            setMonthlyBudget((prev) => (prev === parsed ? prev : parsed));
+            setBudgetValue((prev) => (prev === saved ? prev : saved));
+          }
         }
       }
-      setCategoryCaps(getSavedCategoryCaps());
-      setLockedCategories(getLockedCategoryCaps());
+      if (!key || detail?.restored || key === 'cashflow_category_caps') {
+        const nextCaps = getSavedCategoryCaps();
+        setCategoryCaps((prev) =>
+          JSON.stringify(prev) === JSON.stringify(nextCaps) ? prev : nextCaps
+        );
+      }
+      if (!key || detail?.restored || key === 'cashflow_locked_category_caps') {
+        const nextLocked = getLockedCategoryCaps();
+        setLockedCategories((prev) =>
+          JSON.stringify(prev) === JSON.stringify(nextLocked) ? prev : nextLocked
+        );
+      }
     };
     load();
     window.addEventListener(SETTINGS_UPDATED_EVENT, load);
     return () => window.removeEventListener(SETTINGS_UPDATED_EVENT, load);
   }, []);
 
+  const deferredLockedCategories = useDeferredValue(lockedCategories);
+
   const budgetCategoryRows = useMemo(
     () =>
       getAllBudgetCategoryRows(fullLedgerTransactions, {
         caps: categoryCaps,
-        lockedCaps: lockedCategories,
+        lockedCaps: deferredLockedCategories,
         targetMonth: selectedMonth,
       }),
-    [fullLedgerTransactions, categoryCaps, lockedCategories, selectedMonth]
+    [fullLedgerTransactions, categoryCaps, deferredLockedCategories, selectedMonth]
   );
 
   const isYearMode = selectedMonth.startsWith('year-');
@@ -173,9 +190,9 @@ export default function BudgetPage() {
     () =>
       generateIntelligentCategoryCaps(fullLedgerTransactions, {
         configuredCaps: categoryCaps,
-        lockedCaps: lockedCategories,
+        lockedCaps: deferredLockedCategories,
       }),
-    [fullLedgerTransactions, categoryCaps, lockedCategories]
+    [fullLedgerTransactions, categoryCaps, deferredLockedCategories]
   );
 
   const savingsPrediction = useMemo(
@@ -269,13 +286,14 @@ export default function BudgetPage() {
   };
 
   const toggleLockCategory = (categoryName: string) => {
-    setLockedCategories((prev) => {
-      const canonical = normalizeToCanonicalCategory(categoryName, 'Expense');
-      const next = { ...prev, [canonical]: !prev[canonical] };
+    const canonical = normalizeToCanonicalCategory(categoryName, 'Expense');
+    const nextVal = !lockedCategories[canonical];
+    const next = { ...lockedCategories, [canonical]: nextVal };
+    setLockedCategories(next);
+    window.setTimeout(() => {
       saveLockedCategoryCaps(next);
-      toast.info(next[canonical] ? `Locked ${canonical}` : `Unlocked ${canonical}`);
-      return next;
-    });
+    }, 0);
+    toast.info(nextVal ? `Locked ${canonical}` : `Unlocked ${canonical}`);
   };
 
   const updateCap = (categoryName: string, nextVal: number) => {
@@ -715,14 +733,17 @@ export default function BudgetPage() {
             transition={{ duration: 0.18 }}
             className="divide-y divide-[var(--hairline)]"
           >
-            {budgetCategoryRows.map((row) => {
+            {budgetCategoryRows.map((row, idx) => {
               const isLocked = Boolean(row.isLocked || lockedCategories[row.category]);
               const catColor =
                 CATEGORY_COLORS[row.category as keyof typeof CATEGORY_COLORS] || 'var(--volt)';
               return (
-                <button
+                <motion.button
                   key={row.category}
                   type="button"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.22, delay: Math.min(idx * 0.025, 0.2) }}
                   onClick={() => setInspectedCategory(row.category)}
                   className="w-full text-left px-4 sm:px-1 py-4 flex items-center justify-between gap-4 active:scale-[0.99] active:bg-foreground/[0.03] transition-all cursor-pointer touch-manipulation"
                 >
@@ -767,7 +788,7 @@ export default function BudgetPage() {
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
                   </div>
-                </button>
+                </motion.button>
               );
             })}
           </motion.div>
@@ -896,64 +917,42 @@ export default function BudgetPage() {
         {inspectedRow && (
           <>
             <div className="space-y-4 pb-4 border-b border-[var(--hairline)]">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <span className="text-xs font-medium text-muted-foreground block mb-1.5">
                     Monthly Envelope Cap (Type exact amount or drag)
                   </span>
-                  <div className="flex items-center gap-2">
-                    <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--hairline)] bg-black/[0.03] dark:bg-white/[0.04] px-3.5 py-2 focus-within:border-[var(--volt)] transition-colors">
-                      <span className="text-sm font-semibold text-muted-foreground">RM</span>
-                      <input
-                        type="number"
-                        inputMode="decimal"
-                        min={0}
-                        step={10}
-                        aria-label={`Set ${inspectedRow.category} monthly cap`}
-                        value={capDraft}
-                        onChange={(e) => {
-                          const nextText = e.target.value;
-                          setCapDraft(nextText);
-                          if (nextText.trim() === '') return;
-                          const raw = Number(nextText);
-                          if (Number.isFinite(raw) && raw >= 0) {
-                            updateCap(inspectedRow.category, Math.round(raw));
-                          }
-                        }}
-                        onBlur={() => setCapDraft(String(Math.round(inspectedRow.cap)))}
-                        className="w-28 bg-transparent text-2xl font-bold num-hero text-foreground outline-none kinova-money"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = Math.max(0, Math.round(inspectedRow.cap - 50));
-                        setCapDraft(String(next));
-                        updateCap(inspectedRow.category, next);
+                  <div className="inline-flex items-center gap-1.5 rounded-2xl border border-[var(--hairline)] bg-black/[0.03] dark:bg-white/[0.04] px-3.5 py-2 focus-within:border-[var(--volt)] focus-within:ring-2 focus-within:ring-[var(--volt)]/20 transition-all">
+                    <span className="text-sm font-semibold text-muted-foreground">RM</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step={10}
+                      aria-label={`Set ${inspectedRow.category} monthly cap`}
+                      value={capDraft}
+                      onChange={(e) => {
+                        const nextText = e.target.value;
+                        setCapDraft(nextText);
+                        if (nextText.trim() === '') return;
+                        const raw = Number(nextText);
+                        if (Number.isFinite(raw) && raw >= 0) {
+                          updateCap(inspectedRow.category, Math.round(raw));
+                        }
                       }}
-                      aria-label="Decrease cap by RM 50"
-                      className="h-9 px-2.5 rounded-full border border-[var(--hairline)] text-xs font-semibold text-muted-foreground hover:text-foreground active:scale-95 cursor-pointer"
-                    >
-                      −50
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const next = Math.round(inspectedRow.cap + 50);
-                        setCapDraft(String(next));
-                        updateCap(inspectedRow.category, next);
-                      }}
-                      aria-label="Increase cap by RM 50"
-                      className="h-9 px-2.5 rounded-full border border-[var(--hairline)] text-xs font-semibold text-muted-foreground hover:text-foreground active:scale-95 cursor-pointer"
-                    >
-                      +50
-                    </button>
+                      onBlur={() => setCapDraft(String(Math.round(inspectedRow.cap)))}
+                      className="w-28 bg-transparent text-2xl font-bold num-hero text-foreground !outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none kinova-money"
+                    />
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => toggleLockCategory(inspectedRow.category)}
-                  className="min-h-[38px] px-3.5 rounded-full border border-[var(--hairline)] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95"
+                  className={`min-h-[40px] px-4 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 active:scale-95 transition-all ${
+                    lockedCategories[inspectedRow.category]
+                      ? 'border-[var(--amber)]/50 bg-[var(--amber)]/15 text-[var(--amber)] shadow-[0_0_16px_-4px_var(--amber)]'
+                      : 'border-[var(--hairline)] bg-black/[0.03] dark:bg-white/[0.05] text-foreground hover:border-[var(--volt)]/50'
+                  }`}
                 >
                   {lockedCategories[inspectedRow.category] ? (
                     <Lock className="h-3.5 w-3.5" />

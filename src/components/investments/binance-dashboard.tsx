@@ -784,6 +784,10 @@ export function BinanceDashboard() {
             setActiveTab('holdings');
             setHoldingFilter('crypto');
           }}
+          style={{
+            background:
+              'radial-gradient(90% 80% at 95% 0%, rgba(245, 158, 11, 0.14) 0%, transparent 58%), var(--surface-elevated)',
+          }}
           className={`text-left atelier-card p-4 sm:p-5 space-y-3 cursor-pointer active:scale-[0.99] transition-all ${
             activeTab === 'holdings' && holdingFilter === 'crypto' ? 'ring-1 ring-[var(--amber)]' : ''
           }`}
@@ -851,6 +855,10 @@ export function BinanceDashboard() {
           onClick={() => {
             setActiveTab('holdings');
             setHoldingFilter('stocks');
+          }}
+          style={{
+            background:
+              'radial-gradient(90% 80% at 95% 0%, color-mix(in srgb, var(--volt) 16%, transparent) 0%, transparent 58%), var(--surface-elevated)',
           }}
           className={`text-left atelier-card p-4 sm:p-5 space-y-3 cursor-pointer active:scale-[0.99] transition-all ${
             activeTab === 'holdings' && holdingFilter === 'stocks' ? 'ring-1 ring-[var(--volt)]' : ''

@@ -91,11 +91,24 @@ export function AutoRecordScheduler() {
 
     runCheck();
 
+    const handleSettingsChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ key?: string; restored?: boolean }> | undefined)?.detail;
+      const key = detail?.key;
+      if (
+        !key ||
+        detail?.restored ||
+        key === 'cashflow_recurring_commitments' ||
+        key === 'cashflow_installment_plans'
+      ) {
+        runCheck();
+      }
+    };
+
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') runCheck();
     };
 
-    window.addEventListener(SETTINGS_UPDATED_EVENT, runCheck);
+    window.addEventListener(SETTINGS_UPDATED_EVENT, handleSettingsChange);
     window.addEventListener(PLAN_RECOVERY_UPDATED_EVENT, runCheck);
     window.addEventListener('online', runCheck);
     window.addEventListener('focus', runCheck);
@@ -103,7 +116,7 @@ export function AutoRecordScheduler() {
 
     return () => {
       cancelled = true;
-      window.removeEventListener(SETTINGS_UPDATED_EVENT, runCheck);
+      window.removeEventListener(SETTINGS_UPDATED_EVENT, handleSettingsChange);
       window.removeEventListener(PLAN_RECOVERY_UPDATED_EVENT, runCheck);
       window.removeEventListener('online', runCheck);
       window.removeEventListener('focus', runCheck);

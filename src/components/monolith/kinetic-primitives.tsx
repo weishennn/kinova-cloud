@@ -69,7 +69,11 @@ export function SegmentedPillTabs<T extends string>({
               <motion.span
                 layoutId={layoutId}
                 transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                className="absolute inset-0 rounded-xl bg-[var(--volt)] shadow-sm pointer-events-none"
+                style={{
+                  background: 'linear-gradient(135deg, var(--volt) 0%, color-mix(in srgb, var(--volt) 74%, var(--volt-2)) 100%)',
+                  boxShadow: '0 6px 20px -6px var(--volt), inset 0 1px 0 rgba(255,255,255,0.35)',
+                }}
+                className="absolute inset-0 rounded-xl pointer-events-none"
               />
             )}
             {item.icon && <span className="relative z-10 shrink-0">{item.icon}</span>}
@@ -124,29 +128,53 @@ export function SpotlightSurface({
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 12, scale: 0.99 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setSpot((s) => ({ ...s, active: false }))}
       className={`atelier-hero-surface ${className}`}
     >
-      {/* Top specular luminous rim */}
+      {/* Drifting chromatic aurora orb inside hero surface */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent dark:via-white/25"
+        className="pointer-events-none absolute -top-16 -right-12 h-52 w-52 rounded-full blur-3xl opacity-30 dark:opacity-35 animate-aurora-float"
+        style={{ background: 'linear-gradient(135deg, var(--volt), var(--volt-2))' }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full blur-3xl opacity-20 dark:opacity-25 animate-aurora-float"
+        style={{ background: 'linear-gradient(135deg, var(--volt-2), var(--volt-3))', animationDelay: '-5s' }}
+      />
+      {/* Top prismatic luminous rim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-4 top-0 h-[1.5px] opacity-80"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent 0%, var(--volt) 35%, var(--volt-2) 65%, transparent 100%)',
+        }}
+      />
+      {/* Bottom subtle ambient edge reflection */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-10 bottom-0 h-px opacity-45"
+        style={{
+          background:
+            'linear-gradient(90deg, transparent 0%, var(--volt-2) 50%, transparent 100%)',
+        }}
       />
       {/* Periodic diagonal glory sheen */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.08] dark:via-white/[0.06] to-transparent animate-glory-sheen"
+        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.11] dark:via-white/[0.08] to-transparent animate-glory-sheen"
       />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-500"
         style={{
-          opacity: spot.active ? 1 : 0.72,
-          background: `radial-gradient(360px circle at ${spot.x}% ${spot.y}%, ${accentColor}, transparent 70%)`,
+          opacity: spot.active ? 1 : 0.78,
+          background: `radial-gradient(400px circle at ${spot.x}% ${spot.y}%, ${accentColor}, transparent 72%)`,
         }}
       />
       <div className="relative z-10">{children}</div>
@@ -162,7 +190,7 @@ interface KineticProgressTrackProps {
 }
 
 /**
- * Spring-animated progress track with luminous gradient fill and subtle apex glow.
+ * Spring-animated progress track with luminous dual-stop gradient fill and specular sweep.
  */
 export function KineticProgressTrack({
   percent,
@@ -180,6 +208,15 @@ export function KineticProgressTrack({
         : tone === 'emerald'
           ? '#10B981'
           : 'var(--volt)');
+  const fillGradient = customColor
+    ? `linear-gradient(90deg, ${customColor}B8 0%, ${customColor} 100%)`
+    : tone === 'volt'
+      ? 'linear-gradient(90deg, var(--volt) 0%, var(--volt-2) 100%)'
+      : tone === 'emerald'
+        ? 'linear-gradient(90deg, #10B981 0%, #38BDF8 100%)'
+        : tone === 'amber'
+          ? 'linear-gradient(90deg, var(--amber) 0%, #FB7185 100%)'
+          : 'linear-gradient(90deg, var(--coral) 0%, #F97316 100%)';
 
   return (
     <div className={`relative w-full ${heightClass} rounded-full bg-black/[0.06] dark:bg-white/[0.08] overflow-hidden`}>
@@ -189,20 +226,20 @@ export function KineticProgressTrack({
         transition={{ type: 'spring', stiffness: 160, damping: 24, mass: 0.8 }}
         className="relative h-full rounded-full overflow-hidden"
         style={{
-          background: `linear-gradient(90deg, ${fillColor}CC 0%, ${fillColor} 100%)`,
-          boxShadow: clamped > 2 ? `0 0 14px ${fillColor}55` : undefined,
+          background: fillGradient,
+          boxShadow: clamped > 2 ? `0 0 16px ${fillColor}66` : undefined,
         }}
       >
-        {clamped > 10 && (
+        {clamped > 8 && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-glory-shimmer"
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-glory-shimmer"
           />
         )}
         {clamped > 4 && (
           <span
             aria-hidden="true"
-            className="absolute right-0 top-0 bottom-0 w-2 rounded-full bg-white/50 dark:bg-white/70 blur-[1px]"
+            className="absolute right-0 top-0 bottom-0 w-2.5 rounded-full bg-white/60 dark:bg-white/75 blur-[1px]"
           />
         )}
       </motion.div>
