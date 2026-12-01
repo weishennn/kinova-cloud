@@ -62,8 +62,16 @@ export function useCloudSettingsSync() {
 
     });
 
-    const handleSettingChanged = () => {
-      queryClient.invalidateQueries({ queryKey: ['settings'] });
+    const handleSettingChanged = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ key?: string; restored?: boolean }> | undefined)?.detail;
+      const key = detail?.key;
+      if (
+        !key ||
+        detail?.restored ||
+        key.startsWith('cashflow_')
+      ) {
+        queryClient.invalidateQueries({ queryKey: ['settings'] });
+      }
     };
 
     window.addEventListener(SETTINGS_UPDATED_EVENT, handleSettingChanged);

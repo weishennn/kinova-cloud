@@ -622,7 +622,20 @@ export default function SettingsPage() {
       setExperienceTheme(getSavedExperienceTheme());
       setFestivalSubMode(getSavedFestivalSubMode());
     };
-    const handleRecoveryUpdate = () => refreshPlanRecovery();
+    const handleRecoveryUpdate = (ev?: Event) => {
+      const detail = (ev as CustomEvent<{ key?: string; restored?: boolean }> | undefined)?.detail;
+      const key = detail?.key;
+      if (
+        ev?.type === SETTINGS_UPDATED_EVENT &&
+        key &&
+        !detail?.restored &&
+        key !== 'cashflow_installment_plans' &&
+        key !== 'cashflow_recurring_commitments'
+      ) {
+        return;
+      }
+      refreshPlanRecovery();
+    };
     window.addEventListener(PLAN_RECOVERY_UPDATED_EVENT, handleRecoveryUpdate);
     window.addEventListener(SETTINGS_UPDATED_EVENT, handleRecoveryUpdate);
     window.addEventListener(SYNC_STATUS_EVENT, handleRecoveryUpdate);
@@ -818,7 +831,7 @@ export default function SettingsPage() {
           </span>
         </div>
 
-        <div className="rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/40 p-6 backdrop-blur-xl space-y-6 specular-card">
+        <div className="atelier-card p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/30 shadow-lg">
@@ -1826,7 +1839,7 @@ export default function SettingsPage() {
           Preferences
         </h2>
 
-        <div className="rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-900/40 p-6 backdrop-blur-xl divide-y divide-zinc-800/60 specular-card">
+        <div className="atelier-card p-6 divide-y divide-[var(--hairline)]">
           {/* Default Currency */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
             <div className="flex items-center gap-3">
@@ -1914,13 +1927,25 @@ export default function SettingsPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {EXPERIENCE_THEMES.map((world) => {
                 const isSelected = experienceTheme === world.id;
+                const previewShape =
+                  world.id === 'web3'
+                    ? 'rounded-[6px] border-l-[3px] border-l-[var(--volt)] font-mono'
+                    : world.id === 'futuristic'
+                      ? 'rounded-[2px] border-dashed uppercase font-mono'
+                      : world.id === 'vault'
+                        ? 'rounded-[4px] font-serif'
+                        : world.id === 'festival'
+                          ? 'rounded-3xl'
+                          : 'rounded-2xl';
                 return (
                   <button
                     key={world.id}
                     type="button"
                     onClick={() => {
                       setExperienceTheme(world.id);
-                      setSavedExperienceTheme(world.id, { applyDefaultTone: true });
+                      window.requestAnimationFrame(() => {
+                        setSavedExperienceTheme(world.id, { applyDefaultTone: true });
+                      });
                       toast.success(`Experience switched to ${world.name}`);
                     }}
                     style={
@@ -1932,16 +1957,16 @@ export default function SettingsPage() {
                           }
                         : undefined
                     }
-                    className={`text-left rounded-2xl border p-3.5 transition-all active:scale-[0.98] cursor-pointer ${
+                    className={`text-left ${previewShape} border p-3.5 transition-all active:scale-[0.98] cursor-pointer ${
                       isSelected
                         ? 'text-foreground'
-                        : 'border-slate-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-950/70 hover:border-foreground/25 text-slate-700 dark:text-zinc-300'
+                        : 'border-slate-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-950/80 hover:border-foreground/25 text-slate-700 dark:text-zinc-300'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-xs text-foreground">{world.name}</span>
                       <span
-                        className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md"
+                        className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-sm"
                         style={
                           isSelected
                             ? { background: 'var(--volt)', color: 'var(--volt-fg)' }
@@ -1951,7 +1976,7 @@ export default function SettingsPage() {
                         {isSelected ? 'Active' : world.badgeText.split(' ')[0]}
                       </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground mt-1 leading-snug">{world.tagline}</p>
+                    <p className="text-[11px] text-muted-foreground mt-1 leading-snug normal-case font-sans">{world.tagline}</p>
                   </button>
                 );
               })}

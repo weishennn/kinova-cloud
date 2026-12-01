@@ -12,6 +12,7 @@ import { ThemeToggle } from './theme-toggle';
 import { useAppStore } from '@/stores/app-store';
 import { STEALTH_STORAGE_KEY } from '@/components/monolith/mobile-dock';
 import { requestInvestmentTrade } from '@/lib/investment-trade-events';
+import { useExperienceTheme } from '@/hooks/useExperienceTheme';
 
 const DESKTOP_NAV_LINKS = [
   { label: 'Home', href: '/' },
@@ -26,6 +27,7 @@ const DESKTOP_NAV_LINKS = [
 
 export function AppHeader() {
   const pathname = usePathname();
+  const { themeId, meta: themeMeta } = useExperienceTheme();
   const { setKinovaAIOpen, setQuickAddOpen, setQuickAddType } = useAppStore();
   const { isRefreshing, justRefreshed, syncAndRefresh } = useSyncAndRefresh();
   const { isOnline, hasCloudEndpoint, isConnected, pendingCount, formattedLastSync, lastSyncError, isReady } =
@@ -74,18 +76,36 @@ export function AppHeader() {
   const isHealthy = isReady && !isWarning && isConnected;
 
   const isActiveLink = (href: string) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
+  const navShape =
+    themeId === 'web3'
+      ? 'rounded-md'
+      : themeId === 'futuristic' || themeId === 'vault'
+        ? 'rounded-sm'
+        : 'rounded-full';
+  const brandWordmark =
+    themeId === 'web3'
+      ? 'KINOVA://0x'
+      : themeId === 'futuristic'
+        ? 'KNV // HUD'
+        : themeId === 'vault'
+          ? 'KINOVA · PRIVATE'
+          : themeId === 'festival'
+            ? `KINOVA ${themeMeta.quickTagSamples[0]?.emoji || '✨'}`
+            : 'KINOVA';
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-[var(--hairline)] bg-background/85 backdrop-blur-2xl">
+    <header className="sticky top-0 z-30 w-full border-b border-[var(--hairline)] bg-background/95 backdrop-blur-sm">
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6">
         {/* Left: Monolith Brand Wordmark + Subtle Sync Dot */}
         <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
-            className="font-mono text-sm font-extrabold tracking-[0.18em] text-foreground shrink-0"
+            className={`text-sm font-extrabold tracking-[0.18em] text-foreground shrink-0 ${
+              themeId === 'vault' ? 'font-serif tracking-[0.22em]' : 'font-mono'
+            }`}
             aria-label="Kinova home"
           >
-            KINOVA
+            {brandWordmark}
           </Link>
 
           {pendingCount > 0 ? (
@@ -137,7 +157,7 @@ export function AppHeader() {
         {/* Center: Clean Editorial Desktop Navigation */}
         <nav
           aria-label="Desktop navigation"
-          className="hidden lg:flex items-center gap-1 rounded-full border border-[var(--hairline)] bg-black/[0.03] dark:bg-white/[0.04] p-1"
+          className={`hidden lg:flex items-center gap-1 border border-[var(--hairline)] bg-black/[0.03] dark:bg-white/[0.04] p-1 ${navShape}`}
         >
           {DESKTOP_NAV_LINKS.map((item) => {
             const active = isActiveLink(item.href);
@@ -146,7 +166,7 @@ export function AppHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative px-3.5 py-1 rounded-full text-xs font-semibold tracking-tight transition-colors ${
+                className={`relative px-3.5 py-1 text-xs font-semibold tracking-tight transition-colors ${navShape} ${
                   active
                     ? 'text-[var(--volt-fg)]'
                     : 'text-muted-foreground hover:text-foreground'
@@ -155,8 +175,8 @@ export function AppHeader() {
                 {active && (
                   <motion.span
                     layoutId="desktop-nav-pill"
-                    transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                    className="absolute inset-0 rounded-full bg-[var(--volt)] pointer-events-none"
+                    transition={{ type: 'spring', stiffness: 520, damping: 36 }}
+                    className={`absolute inset-0 bg-[var(--volt)] pointer-events-none ${navShape}`}
                   />
                 )}
                 <span className="relative z-10">{item.label}</span>

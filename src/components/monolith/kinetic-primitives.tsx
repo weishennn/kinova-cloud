@@ -128,28 +128,28 @@ export function SpotlightSurface({
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 12, scale: 0.99 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       onPointerMove={handlePointerMove}
       onPointerLeave={() => setSpot((s) => ({ ...s, active: false }))}
       className={`atelier-hero-surface ${className}`}
     >
-      {/* Drifting chromatic aurora orb inside hero surface */}
+      {/* Crisp zero-blur chromatic aurora corner washes */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-16 -right-12 h-52 w-52 rounded-full blur-3xl opacity-30 dark:opacity-35 animate-aurora-float"
-        style={{ background: 'linear-gradient(135deg, var(--volt), var(--volt-2))' }}
+        className="pointer-events-none absolute -top-20 -right-16 h-64 w-64 rounded-full opacity-25 dark:opacity-35"
+        style={{ background: 'radial-gradient(circle, var(--volt) 0%, transparent 68%)' }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-16 -left-10 h-44 w-44 rounded-full blur-3xl opacity-20 dark:opacity-25 animate-aurora-float"
-        style={{ background: 'linear-gradient(135deg, var(--volt-2), var(--volt-3))', animationDelay: '-5s' }}
+        className="pointer-events-none absolute -bottom-20 -left-14 h-56 w-56 rounded-full opacity-20 dark:opacity-28"
+        style={{ background: 'radial-gradient(circle, var(--volt-2) 0%, transparent 68%)' }}
       />
       {/* Top prismatic luminous rim */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 top-0 h-[1.5px] opacity-80"
+        className="pointer-events-none absolute inset-x-4 top-0 h-[1.5px] opacity-85"
         style={{
           background:
             'linear-gradient(90deg, transparent 0%, var(--volt) 35%, var(--volt-2) 65%, transparent 100%)',
@@ -164,17 +164,12 @@ export function SpotlightSurface({
             'linear-gradient(90deg, transparent 0%, var(--volt-2) 50%, transparent 100%)',
         }}
       />
-      {/* Periodic diagonal glory sheen */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.11] dark:via-white/[0.08] to-transparent animate-glory-sheen"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
         style={{
-          opacity: spot.active ? 1 : 0.78,
-          background: `radial-gradient(400px circle at ${spot.x}% ${spot.y}%, ${accentColor}, transparent 72%)`,
+          opacity: spot.active ? 1 : 0.72,
+          background: `radial-gradient(380px circle at ${spot.x}% ${spot.y}%, ${accentColor}, transparent 72%)`,
         }}
       />
       <div className="relative z-10">{children}</div>
@@ -227,19 +222,13 @@ export function KineticProgressTrack({
         className="relative h-full rounded-full overflow-hidden"
         style={{
           background: fillGradient,
-          boxShadow: clamped > 2 ? `0 0 16px ${fillColor}66` : undefined,
+          boxShadow: clamped > 2 ? `0 0 12px ${fillColor}55` : undefined,
         }}
       >
-        {clamped > 8 && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-glory-shimmer"
-          />
-        )}
         {clamped > 4 && (
           <span
             aria-hidden="true"
-            className="absolute right-0 top-0 bottom-0 w-2.5 rounded-full bg-white/60 dark:bg-white/75 blur-[1px]"
+            className="absolute right-0 top-0 bottom-0 w-2 rounded-full bg-white/60 dark:bg-white/75"
           />
         )}
       </motion.div>

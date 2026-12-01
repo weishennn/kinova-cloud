@@ -415,29 +415,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-screen bg-background text-foreground selection:bg-[var(--volt)]/30 overflow-x-clip antialiased money-cockpit-shell">
-      {/* Multi-stop drifting ambient aurora canvas (keeps body pure #000000 / #FAF9F6) */}
+      {/* Multi-stop drifting ambient aurora canvas (zero-blur smooth radial gradients for 60fps mobile) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 overflow-hidden z-0"
       >
         <div
-          className="absolute -top-32 inset-x-0 h-[440px] opacity-[0.14] dark:opacity-[0.24]"
+          className="absolute -top-32 inset-x-0 h-[440px] opacity-[0.16] dark:opacity-[0.26]"
           style={{
             background:
-              'radial-gradient(70% 70% at 50% 0%, var(--volt) 0%, var(--volt-2) 45%, transparent 82%)',
+              'radial-gradient(70% 70% at 50% 0%, var(--volt) 0%, var(--volt-2) 45%, transparent 80%)',
           }}
         />
         <div
-          className="absolute -top-20 -right-20 h-96 w-96 rounded-full blur-[110px] opacity-[0.14] dark:opacity-[0.24] animate-aurora-float"
-          style={{ background: 'linear-gradient(135deg, var(--volt), var(--volt-2))' }}
+          className="absolute -top-24 -right-24 h-[420px] w-[420px] rounded-full opacity-[0.16] dark:opacity-[0.26]"
+          style={{
+            background:
+              'radial-gradient(circle, var(--volt) 0%, var(--volt-2) 38%, transparent 70%)',
+          }}
         />
         <div
-          className="absolute top-[36%] -left-32 h-84 w-84 rounded-full blur-[120px] opacity-[0.11] dark:opacity-[0.18] animate-aurora-float"
-          style={{ background: 'linear-gradient(135deg, var(--volt-2), var(--volt-3))', animationDelay: '-6s' }}
+          className="absolute top-[34%] -left-32 h-[380px] w-[380px] rounded-full opacity-[0.12] dark:opacity-[0.20]"
+          style={{
+            background:
+              'radial-gradient(circle, var(--volt-2) 0%, var(--volt-3) 40%, transparent 70%)',
+          }}
         />
         <div
-          className="absolute bottom-[-8%] right-[10%] h-80 w-80 rounded-full blur-[130px] opacity-[0.09] dark:opacity-[0.15] animate-aurora-float"
-          style={{ background: 'linear-gradient(135deg, var(--volt-3), var(--volt))', animationDelay: '-10s' }}
+          className="absolute bottom-[-10%] right-[8%] h-[360px] w-[360px] rounded-full opacity-[0.10] dark:opacity-[0.16]"
+          style={{
+            background:
+              'radial-gradient(circle, var(--volt-3) 0%, var(--volt) 40%, transparent 70%)',
+          }}
         />
       </div>
       <ThemeAtmosphere />
@@ -460,11 +469,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       background:
                         'linear-gradient(135deg, var(--volt) 0%, color-mix(in srgb, var(--volt) 72%, var(--volt-2)) 100%)',
                       color: 'var(--volt-fg)',
-                      boxShadow: '0 0 28px -4px var(--volt)',
+                      boxShadow: '0 0 24px -4px var(--volt)',
                     }
                   : undefined
               }
-              className={`px-4 py-2 rounded-full border backdrop-blur-2xl text-xs font-semibold flex items-center gap-2 transition-all duration-200 shadow-2xl ${
+              className={`px-4 py-2 rounded-full border backdrop-blur-md text-xs font-semibold flex items-center gap-2 transition-transform duration-150 shadow-xl ${
                 isPastThreshold
                   ? 'border-white/30 scale-105'
                   : 'bg-[var(--surface-elevated)] border-[var(--hairline)] text-foreground'
@@ -482,11 +491,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </motion.div>
 
-          <ReceiptPriceSearch
-            returnTo={pathname || '/'}
-            isOpen={isKinovaAIOpen}
-            onClose={() => setKinovaAIOpen(false)}
-          />
+          {(isKinovaAIOpen || isPulling) && (
+            <ReceiptPriceSearch
+              returnTo={pathname || '/'}
+              isOpen={isKinovaAIOpen}
+              onClose={() => setKinovaAIOpen(false)}
+            />
+          )}
         </div>
       )}
 

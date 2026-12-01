@@ -238,6 +238,16 @@ export function CashflowCockpit() {
 
   const netCashflow = totals.income - totals.spending;
 
+  const festiveCategorySpend = useMemo(() => {
+    return visibleTransactions
+      .filter((t) => {
+        if (t.type !== 'expense') return false;
+        const text = `${t.category || ''} ${t.description || ''}`.toLowerCase();
+        return /gift|angpao|raya|christmas|xmas|reunion|deepavali|hamper|entertainment|feast/.test(text);
+      })
+      .reduce((sum, t) => sum + getAmountInBaseCurrency(t.amount, t.currency, t.baseAmount), 0);
+  }, [visibleTransactions]);
+
   const effectiveBudgetCap = useMemo(() => {
     const base = typeof userBudgetCap === 'number' && userBudgetCap > 0 ? userBudgetCap : 3000;
     if (selectedMonth.startsWith('year-')) return base * 12;
@@ -433,11 +443,21 @@ export function CashflowCockpit() {
             <button
               type="button"
               onClick={() => setQuickAddOpen(true)}
-              className="monolith-btn-primary !min-h-[36px] !px-4 text-xs shadow-sm"
+              className="monolith-btn-primary !min-h-[36px] !px-3.5 text-xs shadow-sm whitespace-nowrap shrink-0"
               aria-label="Add expense"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Add Entry</span>
+              <span>
+                {themeId === 'web3'
+                  ? 'Mint Entry'
+                  : themeId === 'futuristic'
+                    ? 'Log Vector'
+                    : themeId === 'vault'
+                      ? 'Record Mandate'
+                      : themeId === 'festival'
+                        ? 'Log Cheer'
+                        : 'Add Entry'}
+              </span>
             </button>
           </div>
 
@@ -457,24 +477,132 @@ export function CashflowCockpit() {
             <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs kinova-money">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--volt)]" />
-                <span>Income</span>
+                <span>{themeId === 'web3' ? 'Inflow' : themeId === 'futuristic' ? 'Credit' : 'Income'}</span>
                 <strong className="font-semibold text-foreground num-hero">+{formatMoney(totals.income)}</strong>
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--coral)]" />
-                <span>Spent</span>
+                <span>{themeId === 'web3' ? 'Outflow' : themeId === 'futuristic' ? 'Burn' : 'Spent'}</span>
                 <strong className="font-semibold text-[var(--coral)] num-hero">−{formatMoney(totals.spending)}</strong>
               </span>
               {totals.invested !== 0 && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.04] px-3 py-1 text-muted-foreground">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                  <span>Invested</span>
+                  <span>{themeId === 'web3' ? 'Staked' : 'Invested'}</span>
                   <strong className="font-semibold num-hero" style={{ color: 'var(--volt)' }}>
                     {formatMoney(totals.invested)}
                   </strong>
                 </span>
               )}
             </div>
+
+            {/* THEME WORLD SIGNATURE MODULE */}
+            {themeId === 'web3' && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-md border border-[var(--volt)]/30 bg-black/[0.03] dark:bg-white/[0.03] px-3.5 py-2.5 font-mono text-[11px]">
+                <div className="flex flex-wrap items-center gap-4">
+                  <span className="text-muted-foreground">
+                    EPOCH YIELD{' '}
+                    <strong style={{ color: 'var(--volt)' }}>
+                      {totals.income > 0 ? `${Math.round(((totals.income - totals.spending) / totals.income) * 100)}%` : '0%'}
+                    </strong>
+                  </span>
+                  <span className="text-muted-foreground">
+                    FLOW RATIO{' '}
+                    <strong className="text-foreground">
+                      {totals.spending > 0 ? `${(totals.income / totals.spending).toFixed(2)}x` : '∞'}
+                    </strong>
+                  </span>
+                </div>
+                <Link
+                  href="/investments/binance"
+                  className="inline-flex items-center gap-1 font-bold hover:underline"
+                  style={{ color: 'var(--volt)' }}
+                >
+                  <span>0x Portfolio</span>
+                  <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+            )}
+
+            {themeId === 'futuristic' && (
+              <div className="mt-4 grid grid-cols-3 gap-2 rounded-sm border border-[var(--volt)]/30 bg-black/[0.03] dark:bg-white/[0.03] px-3 py-2 font-mono text-[10px] uppercase tracking-wider">
+                <div>
+                  <span className="text-muted-foreground block">Shield</span>
+                  <strong className="text-xs" style={{ color: dailySafeInfo?.isOverBudget ? 'var(--coral)' : 'var(--volt)' }}>
+                    {effectiveBudgetCap > 0 ? `${Math.max(0, Math.round(((effectiveBudgetCap - totals.livingSpending) / effectiveBudgetCap) * 100))}%` : '100%'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="text-muted-foreground block">Velocity</span>
+                  <strong className="text-xs text-foreground">
+                    {dailySafeInfo ? `${formatMoney(dailySafeInfo.dailyAllowance)}/d` : 'NOMINAL'}
+                  </strong>
+                </div>
+                <div className="text-right">
+                  <span className="text-muted-foreground block">Vector</span>
+                  <strong className="text-xs" style={{ color: netCashflow >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
+                    {netCashflow >= 0 ? 'NOMINAL' : 'DEFICIT'}
+                  </strong>
+                </div>
+              </div>
+            )}
+
+            {themeId === 'vault' && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--hairline)] pt-3 text-xs font-serif">
+                <span className="text-muted-foreground">
+                  Monthly Mandate Remaining:{' '}
+                  <strong className="text-foreground">
+                    {formatMoney(Math.max(0, effectiveBudgetCap - totals.livingSpending))}
+                  </strong>
+                </span>
+                <span style={{ color: 'var(--volt)' }} className="font-semibold">
+                  Sovereign Reserve Active
+                </span>
+              </div>
+            )}
+
+            {themeId === 'festival' && (
+              <div
+                className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs"
+                style={{
+                  borderColor: 'color-mix(in srgb, var(--volt) 36%, transparent)',
+                  background: 'linear-gradient(120deg, color-mix(in srgb, var(--volt) 14%, transparent), color-mix(in srgb, var(--volt-2) 10%, transparent))',
+                }}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-base shrink-0">{themeMeta.quickTagSamples[0]?.emoji || '🎉'}</span>
+                  <div className="min-w-0">
+                    <span className="font-bold text-foreground block truncate">
+                      {themeMeta.name} Gifts &amp; Feast
+                    </span>
+                    <span className="text-[11px] text-muted-foreground kinova-money">
+                      {formatMoney(festiveCategorySpend)} logged this period
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiPrefill({
+                      kind: 'transaction',
+                      data: {
+                        description: themeMeta.quickTagSamples[0]?.example.replace(/\s+\d+$/, '') || 'Festive Gift',
+                        amount: 88,
+                        category: 'Gift',
+                        currency: 'MYR',
+                        date: getLocalDateString(),
+                        type: 'Expense',
+                      },
+                    });
+                    setQuickAddOpen(true);
+                  }}
+                  className="rounded-full px-3 py-1.5 text-[11px] font-bold shrink-0 cursor-pointer active:scale-95 transition-transform"
+                  style={{ background: 'var(--volt)', color: 'var(--volt-fg)' }}
+                >
+                  + Quick Gift
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Animated Cashflow Curve */}

@@ -25,12 +25,14 @@ import {
 import { toast } from 'sonner';
 import { useAppStore } from '@/stores/app-store';
 import { requestInvestmentTrade } from '@/lib/investment-trade-events';
+import { useExperienceTheme } from '@/hooks/useExperienceTheme';
 
 export const STEALTH_STORAGE_KEY = 'kinova_stealth_mode';
 
 export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'income') => void }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { themeId } = useExperienceTheme();
   const { setQuickAddOpen, setQuickAddType } = useAppStore();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [isStealth, setIsStealth] = useState(false);
@@ -99,6 +101,18 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
   };
 
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname?.startsWith(href));
+  const dockShellShape =
+    themeId === 'web3'
+      ? 'rounded-xl'
+      : themeId === 'futuristic' || themeId === 'vault'
+        ? 'rounded-md'
+        : 'rounded-full';
+  const fabShape =
+    themeId === 'web3'
+      ? 'rounded-xl'
+      : themeId === 'futuristic' || themeId === 'vault'
+        ? 'rounded-lg'
+        : 'rounded-full';
 
   return (
     <>
@@ -106,7 +120,9 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
         aria-label="Primary mobile navigation"
         className="lg:hidden fixed inset-x-0 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 px-4 pointer-events-none"
       >
-        <div className="mx-auto max-w-[390px] pointer-events-auto rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] backdrop-blur-2xl shadow-[0_18px_42px_-12px_rgba(0,0,0,0.35)] px-2 py-1.5 flex items-center justify-between">
+        <div
+          className={`mx-auto max-w-[390px] pointer-events-auto border border-[var(--hairline)] bg-[var(--card)]/95 backdrop-blur-sm shadow-[0_14px_34px_-10px_rgba(0,0,0,0.45)] px-2 py-1.5 flex items-center justify-between ${dockShellShape}`}
+        >
           {[
             { href: '/', label: 'Home', icon: Home },
             { href: '/analytics', label: 'Pulse', icon: BarChart2 },
@@ -120,15 +136,15 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
                 onClick={haptic}
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-full transition-colors ${
+                className={`relative flex-1 flex flex-col items-center justify-center py-1.5 transition-colors ${dockShellShape} ${
                   active ? 'text-foreground' : 'text-muted-foreground'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="kinova-dock-active"
-                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                    className="absolute inset-x-1.5 inset-y-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] pointer-events-none"
+                    transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                    className={`absolute inset-x-1.5 inset-y-0.5 bg-black/[0.06] dark:bg-white/[0.08] pointer-events-none ${dockShellShape}`}
                   />
                 )}
                 <Icon className={`relative z-10 h-[19px] w-[19px] transition-transform ${active ? 'scale-105' : ''}`} />
@@ -138,10 +154,6 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
           })}
 
           <div className="mx-1 relative flex items-center justify-center shrink-0">
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-full bg-[var(--volt)] opacity-35 animate-kinetic-beacon"
-            />
             <button
               type="button"
               onPointerDown={handlePlusPointerDown}
@@ -151,12 +163,12 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
               onClick={handlePlusClick}
               aria-label="Quick actions (hold to quick record)"
               aria-expanded={sheetOpen}
-              style={{ boxShadow: '0 8px 28px -4px var(--volt), inset 0 1px 0 rgba(255,255,255,0.35)' }}
-              className="relative h-12 w-12 rounded-full bg-[var(--volt)] text-[var(--volt-fg)] flex items-center justify-center shrink-0 active:scale-90 transition-transform cursor-pointer ring-4 ring-[var(--background)]"
+              style={{ boxShadow: '0 8px 24px -4px var(--volt)' }}
+              className={`relative h-12 w-12 ${fabShape} bg-[var(--volt)] text-[var(--volt-fg)] flex items-center justify-center shrink-0 active:scale-90 transition-transform cursor-pointer ring-4 ring-[var(--background)]`}
             >
               <motion.div
                 animate={{ rotate: sheetOpen ? 45 : 0 }}
-                transition={{ type: 'spring', stiffness: 440, damping: 28 }}
+                transition={{ type: 'spring', stiffness: 460, damping: 28 }}
               >
                 <Plus className="h-6 w-6 stroke-[2.5]" />
               </motion.div>
@@ -176,15 +188,15 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
                 onClick={haptic}
                 aria-label={item.label}
                 aria-current={active ? 'page' : undefined}
-                className={`relative flex-1 flex flex-col items-center justify-center py-1.5 rounded-full transition-colors ${
+                className={`relative flex-1 flex flex-col items-center justify-center py-1.5 transition-colors ${dockShellShape} ${
                   active ? 'text-foreground' : 'text-muted-foreground'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="kinova-dock-active"
-                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                    className="absolute inset-x-1.5 inset-y-0.5 rounded-full bg-black/[0.06] dark:bg-white/[0.08] pointer-events-none"
+                    transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                    className={`absolute inset-x-1.5 inset-y-0.5 bg-black/[0.06] dark:bg-white/[0.08] pointer-events-none ${dockShellShape}`}
                   />
                 )}
                 <Icon className={`relative z-10 h-[19px] w-[19px] transition-transform ${active ? 'scale-105' : ''}`} />
