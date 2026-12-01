@@ -11,15 +11,28 @@ import {
   applyAccentToneToDom,
   getSavedAccentTone,
 } from '@/lib/accent-tone';
+import {
+  EXPERIENCE_THEME_CHANGED_EVENT,
+  applyExperienceThemeToDom,
+  getSavedExperienceTheme,
+  getSavedFestivalSubMode,
+} from '@/lib/experience-theme';
 
 function ThemeSurfaceSync() {
   const { resolvedTheme } = useTheme();
 
   useEffect(() => {
-    const syncTone = () => applyAccentToneToDom(getSavedAccentTone());
-    syncTone();
-    window.addEventListener(ACCENT_TONE_CHANGED_EVENT, syncTone);
-    return () => window.removeEventListener(ACCENT_TONE_CHANGED_EVENT, syncTone);
+    const syncAll = () => {
+      applyExperienceThemeToDom(getSavedExperienceTheme(), getSavedFestivalSubMode());
+      applyAccentToneToDom(getSavedAccentTone());
+    };
+    syncAll();
+    window.addEventListener(ACCENT_TONE_CHANGED_EVENT, syncAll);
+    window.addEventListener(EXPERIENCE_THEME_CHANGED_EVENT, syncAll);
+    return () => {
+      window.removeEventListener(ACCENT_TONE_CHANGED_EVENT, syncAll);
+      window.removeEventListener(EXPERIENCE_THEME_CHANGED_EVENT, syncAll);
+    };
   }, []);
 
   useEffect(() => {

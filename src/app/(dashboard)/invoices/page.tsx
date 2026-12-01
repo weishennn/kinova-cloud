@@ -12,6 +12,7 @@ import {
 import { useSheetData, useAddRow, useDeleteRow, updateUnifiedRow } from '@/hooks/useSheets';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useQueryClient } from '@tanstack/react-query';
+import { KinovaThemedLoader } from '@/components/shared/kinova-themed-loader';
 import { driveApi } from '@/lib/sheets-api';
 import { 
   formatClaimFileName, 
@@ -1725,16 +1726,20 @@ export default function InvoicesPage() {
                     fileInputRef.current?.click();
                   }
                 }}
-                className="group relative flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed border-slate-200 dark:border-zinc-800/60 bg-white/90 dark:bg-zinc-900/30 backdrop-blur-sm py-10 transition-all active:scale-[0.99] hover:border-emerald-500/40 hover:bg-emerald-500/5 overflow-hidden"
+                className="group relative flex cursor-pointer flex-col items-center justify-center atelier-card border-2 border-dashed py-10 transition-all active:scale-[0.99] overflow-hidden"
               >
-                {/* Subtle particle/sparkle effect background on hover */}
-                <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-500/10 via-transparent to-transparent" />
+                <div
+                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700"
+                  style={{
+                    background: 'radial-gradient(ellipse at center, color-mix(in srgb, var(--volt) 12%, transparent), transparent 70%)',
+                  }}
+                />
                 
                 <div className="mb-4 rounded-2xl bg-slate-100 dark:bg-zinc-800/80 p-4 transition-transform shadow-lg shadow-black/20 ring-1 ring-white/5">
                   {isUploading ? (
-                    <Loader2 className="h-8 w-8 text-emerald-800 dark:text-emerald-400 animate-spin" />
+                    <KinovaThemedLoader size="sm" label="" />
                   ) : (
-                    <UploadCloud className="h-8 w-8 text-emerald-800 dark:text-emerald-400" />
+                    <UploadCloud className="h-8 w-8" style={{ color: 'var(--volt)' }} />
                   )}
                 </div>
                 <h3 className="text-sm font-bold text-slate-950 dark:text-white relative z-10">Tap to upload receipt or invoice</h3>

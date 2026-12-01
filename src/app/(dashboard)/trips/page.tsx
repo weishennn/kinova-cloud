@@ -36,6 +36,7 @@ import { AnimatedNumber } from '@/components/shared/animated-number';
 import { CockpitPageHeading } from '@/components/money-cockpit/cockpit-page-heading';
 import { CockpitModal, CockpitModalHeader } from '@/components/money-cockpit/cockpit-modal';
 import { MoneyCalculator } from '@/components/shared/money-calculator';
+import { KinovaThemedLoader } from '@/components/shared/kinova-themed-loader';
 import { SplitwiseTripPanel } from '@/components/trips/splitwise-trip-panel';
 import {
   fetchSplitwiseTripSnapshot,
@@ -866,24 +867,45 @@ export default function TripsPage() {
       />
 
       {/* Prominent Trixpense Live Sync Hub */}
-      <div className="rounded-3xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/[0.08] via-amber-500/[0.06] to-emerald-500/[0.06] p-4 sm:p-5 shadow-lg backdrop-blur-xl">
+      <div
+        className="atelier-card p-4 sm:p-5"
+        style={{
+          borderColor: 'color-mix(in srgb, var(--volt) 30%, var(--hairline))',
+          background:
+            'linear-gradient(120deg, color-mix(in srgb, var(--volt) 10%, transparent), color-mix(in srgb, var(--volt-2) 7%, transparent)), var(--surface-elevated)',
+        }}
+      >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border"
+              style={{
+                background: 'color-mix(in srgb, var(--volt) 16%, transparent)',
+                borderColor: 'color-mix(in srgb, var(--volt) 30%, transparent)',
+                color: 'var(--volt)',
+              }}
+            >
               <Link2 className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-sm font-bold text-slate-950 dark:text-white">
+                <h2 className="text-sm font-bold text-foreground">
                   Trixpense Live Sync
                 </h2>
-                <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
+                <span
+                  className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border"
+                  style={{
+                    background: 'color-mix(in srgb, var(--volt) 15%, transparent)',
+                    borderColor: 'color-mix(in srgb, var(--volt) 28%, transparent)',
+                    color: 'var(--volt)',
+                  }}
+                >
                   {linkedTripsCount > 0
                     ? `${linkedTripsCount} Linked · Auto-Synced to Flow`
                     : 'Ready to Link'}
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-zinc-300 mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5">
                 Link any 8-character Trixpense invite code to automatically sync your personal share
                 into <strong>Flow</strong>, <strong>Overview</strong>, and <strong>Trip Budgets</strong>.
               </p>
@@ -905,12 +927,12 @@ export default function TripsPage() {
                 }
                 maxLength={8}
                 placeholder="e.g. A1B2C3D4"
-                className="h-10 w-full sm:w-44 rounded-xl border border-slate-300 dark:border-white/10 bg-white/90 dark:bg-zinc-950/80 px-3 text-xs font-mono uppercase tracking-widest text-slate-950 dark:text-white outline-none focus:border-emerald-500"
+                className="h-10 w-full sm:w-44 rounded-xl border border-[var(--hairline)] bg-white/90 dark:bg-zinc-950/80 px-3 text-xs font-mono uppercase tracking-widest text-foreground outline-none focus:border-[var(--volt)]"
               />
               <button
                 type="submit"
                 disabled={isSyncingAll || quickInviteCode.trim().length !== 8}
-                className="h-10 shrink-0 px-3.5 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold transition-all cursor-pointer touch-manipulation"
+                className="monolith-btn-primary !min-h-10 !h-10 !rounded-xl !px-3.5 text-xs shrink-0"
               >
                 Link / Import
               </button>
@@ -921,7 +943,12 @@ export default function TripsPage() {
                 type="button"
                 onClick={() => void syncAllLinkedTrips()}
                 disabled={isSyncingAll}
-                className="h-10 shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-900 dark:text-emerald-200 text-xs font-semibold transition-all cursor-pointer touch-manipulation disabled:opacity-50"
+                style={{
+                  borderColor: 'color-mix(in srgb, var(--volt) 35%, transparent)',
+                  background: 'color-mix(in srgb, var(--volt) 14%, transparent)',
+                  color: 'var(--volt)',
+                }}
+                className="h-10 shrink-0 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer touch-manipulation disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isSyncingAll ? 'animate-spin' : ''}`} />
                 <span>{isSyncingAll ? 'Syncing…' : 'Sync All with Trixpense'}</span>
@@ -934,26 +961,26 @@ export default function TripsPage() {
       {/* Trips Grid */}
       {isTripsLoading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-800 dark:text-emerald-400" />
+          <KinovaThemedLoader label="Loading your trips..." />
         </div>
       ) : trips.length === 0 ? (
-        <div className="py-16 text-center rounded-3xl border border-dashed border-slate-200 dark:border-white/[0.1] bg-card/40 backdrop-blur-xl p-8 shadow-lg">
+        <div className="py-16 text-center atelier-card border-dashed p-8">
           <motion.div
             animate={{ y: [0, -6, 0] }}
             transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
           >
-            <Compass className="h-10 w-10 text-emerald-800 dark:text-emerald-400 mx-auto mb-3 opacity-80" />
+            <Compass className="h-10 w-10 mx-auto mb-3 opacity-85" style={{ color: 'var(--volt)' }} />
           </motion.div>
-          <h3 className="text-base font-semibold text-slate-950 dark:text-white">
+          <h3 className="text-base font-semibold text-foreground">
             No Trips Created Yet
           </h3>
-          <p className="text-xs text-slate-600 dark:text-zinc-400 max-w-sm mx-auto mt-1 mb-5">
+          <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 mb-5">
             Create a trip (e.g. Australia, Chengdu, Tokyo) or paste your Trixpense invite code
             above to import and sync your shared expenses automatically.
           </p>
           <button
             onClick={openCreate}
-            className="min-h-[40px] px-5 py-2 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 active:scale-[0.97] text-white dark:text-white text-xs font-semibold shadow-md transition-all cursor-pointer touch-manipulation"
+            className="monolith-btn-primary !min-h-[40px] !rounded-xl px-5 py-2 text-xs shadow-md"
           >
             Create Your First Trip
           </button>
@@ -987,29 +1014,43 @@ export default function TripsPage() {
                 whileTap={{ scale: 0.98 }}
                 transition={{ type: 'spring' as const, stiffness: 400, damping: 25 }}
                 onClick={() => setSelectedTripId(trip.id)}
-                className="relative rounded-3xl border border-black/[0.08] dark:border-white/[0.08] bg-card hover:bg-card/85 p-6  hover:border-emerald-500/40 shadow-[0_1px_2px_rgba(17,20,24,0.03)] hover:shadow-2xl transition-all flex flex-col justify-between cursor-pointer group specular-card"
+                className="relative atelier-card p-6 hover:shadow-2xl transition-all flex flex-col justify-between cursor-pointer group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[11px] font-bold font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/30">
+                        <span
+                          className="text-[11px] font-bold font-mono px-2.5 py-0.5 rounded-full border"
+                          style={{
+                            background: 'color-mix(in srgb, var(--volt) 16%, transparent)',
+                            borderColor: 'color-mix(in srgb, var(--volt) 32%, transparent)',
+                            color: 'var(--volt)',
+                          }}
+                        >
                           {trip.currency}
                         </span>
                         {isForeign && (
-                          <span className="text-[11px] text-slate-700 dark:text-zinc-300 font-mono">
+                          <span className="text-[11px] text-muted-foreground font-mono">
                             1 MYR ≈ {inverseRate.toFixed(4)} {trip.currency} (1 {trip.currency} ≈ RM{' '}
                             {trip.rateToMyr.toFixed(4)})
                           </span>
                         )}
                         {info.splitwiseInviteCode && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
+                          <span
+                            className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border"
+                            style={{
+                              background: 'color-mix(in srgb, var(--volt) 14%, transparent)',
+                              borderColor: 'color-mix(in srgb, var(--volt) 28%, transparent)',
+                              color: 'var(--volt)',
+                            }}
+                          >
                             <Link2 className="h-2.5 w-2.5" />
                             Trixpense · {info.splitwiseInviteCode}
                           </span>
                         )}
                       </div>
-                      <h2 className="text-xl font-bold text-slate-950 dark:text-white group-hover:text-emerald-800 dark:group-hover:text-emerald-300 transition-colors mt-1.5">
+                      <h2 className="text-xl font-bold text-foreground transition-colors mt-1.5">
                         {trip.name}
                       </h2>
                     </div>
@@ -1025,7 +1066,12 @@ export default function TripsPage() {
                           e.stopPropagation();
                           void syncSingleTrip(trip);
                         }}
-                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-xl border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 transition-all active:scale-95 cursor-pointer touch-manipulation"
+                        style={{
+                          borderColor: 'color-mix(in srgb, var(--volt) 32%, transparent)',
+                          background: 'color-mix(in srgb, var(--volt) 12%, transparent)',
+                          color: 'var(--volt)',
+                        }}
+                        className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-xl border transition-all active:scale-95 cursor-pointer touch-manipulation"
                       >
                         <RefreshCw
                           className={`h-3.5 w-3.5 ${isThisSyncing ? 'animate-spin' : ''}`}
@@ -1065,13 +1111,13 @@ export default function TripsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-2.5 flex flex-wrap gap-3 text-xs text-slate-700 dark:text-zinc-300">
+                  <div className="mt-2.5 flex flex-wrap gap-3 text-xs text-muted-foreground">
                     <span className="flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 text-emerald-800 dark:text-emerald-400" />
+                      <MapPin className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
                       {trip.destination}
                     </span>
                     <span className="flex items-center gap-1.5 font-mono">
-                      <Calendar className="h-3.5 w-3.5 text-emerald-800 dark:text-emerald-400" />
+                      <Calendar className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
                       {trip.startDate} {trip.endDate && `→ ${trip.endDate}`}
                     </span>
                   </div>
@@ -1108,12 +1154,15 @@ export default function TripsPage() {
                     </span>
                   </div>
 
-                  <div className="h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-zinc-800/80">
+                  <div className="h-2.5 overflow-hidden rounded-full bg-black/[0.06] dark:bg-white/[0.08]">
                     <div
-                      className={`h-full rounded-full transition-all ${
-                        over ? 'bg-rose-500' : 'bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500'
-                      }`}
-                      style={{ width: `${progress}%` }}
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${progress}%`,
+                        background: over
+                          ? 'var(--coral)'
+                          : 'linear-gradient(90deg, var(--volt) 0%, var(--volt-2) 100%)',
+                      }}
                     />
                   </div>
 

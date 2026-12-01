@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { ShieldAlert, ShieldCheck, LogOut, HardDrive, Smartphone, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
+import { KinovaThemedLoader } from '@/components/shared/kinova-themed-loader';
 import {
   LOCAL_ONLY_ENDPOINT_SENTINEL,
   SYNC_STATUS_EVENT,
@@ -505,16 +506,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-black text-slate-950 dark:text-white">
-        <div className="flex flex-col items-center gap-3">
-          <div className="h-14 w-14 flex items-center justify-center animate-pulse drop-shadow-lg">
-            <img src="/kinova-mark.png" alt="Kinova" className="h-14 w-14 object-contain" />
-          </div>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 font-mono">Loading your workspace...</p>
-        </div>
-      </div>
-    );
+    return <KinovaThemedLoader fullscreen size="lg" />;
   }
 
   // Blocked account screen
@@ -547,38 +539,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Welcome / Login Choice Screen (No PIN required)
   if (!authenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-black p-4 text-slate-950 dark:text-white selection:bg-emerald-500/30">
+      <div className="flex min-h-screen items-center justify-center bg-background p-4 text-foreground selection:bg-[var(--volt)]/30">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.3 }}
-          className="w-full max-w-md rounded-3xl border border-slate-200 dark:border-zinc-800/80 bg-white dark:bg-zinc-950 p-6 md:p-8 shadow-2xl space-y-6"
+          className="w-full max-w-md atelier-hero-surface p-6 md:p-8 space-y-6"
         >
           {/* Header */}
           <div className="text-center space-y-2">
             <div className="h-20 w-20 flex items-center justify-center mx-auto drop-shadow-xl">
               <img src="/kinova-mark.png" alt="Kinova" className="h-20 w-20 object-contain" />
             </div>
-            <h1 className="text-xl font-extrabold text-slate-950 dark:text-white tracking-tight">
+            <h1 className="text-xl font-extrabold text-foreground tracking-tight">
               Welcome to Kinova
             </h1>
-            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+            <p className="text-xs text-muted-foreground leading-relaxed">
               Choose how you want to store your financial records:
             </p>
           </div>
 
           {/* Option 1: Sign in with Google (Recommended) */}
-          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.04] p-4 space-y-3">
+          <div
+            className="rounded-2xl border p-4 space-y-3"
+            style={{
+              borderColor: 'color-mix(in srgb, var(--volt) 30%, var(--hairline))',
+              background: 'color-mix(in srgb, var(--volt) 6%, transparent)',
+            }}
+          >
             <div className="flex items-start gap-2.5">
-              <HardDrive className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+              <HardDrive className="h-4 w-4 shrink-0 mt-0.5" style={{ color: 'var(--volt)' }} />
               <div className="text-xs space-y-0.5">
-                <div className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <div className="font-bold text-foreground flex items-center gap-2">
                   <span>Google Drive Cloud Sync</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">
+                  <span
+                    className="px-2 py-0.5 rounded-full text-[10px] font-bold"
+                    style={{
+                      background: 'color-mix(in srgb, var(--volt) 15%, transparent)',
+                      color: 'var(--volt)',
+                    }}
+                  >
                     Recommended
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600 dark:text-zinc-400 leading-relaxed">
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
                   Automatically creates and saves your ledger & receipts inside your own personal Google Drive. Unlocks AI receipt scanning & syncs across devices.
                 </p>
               </div>
@@ -586,7 +590,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
             <a
               href="/api/auth/google/login"
-              className="min-h-[48px] w-full py-3 px-4 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold text-sm shadow-lg transition-all flex items-center justify-center gap-3 cursor-pointer hover:scale-[1.01] active:scale-[0.99]"
+              className="monolith-btn-primary min-h-[48px] w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-3"
             >
               <svg className="h-5 w-5 bg-white rounded-full p-0.5 shrink-0" viewBox="0 0 24 24">
                 <path

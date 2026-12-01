@@ -54,6 +54,7 @@ import { InstallmentDashboard } from '@/components/dashboard/installment-dashboa
 import { IncomeAdvisor } from '@/components/dashboard/income-advisor';
 import { ClaimsCalendar } from '@/components/invoices/claims-calendar';
 import { useSyncAndRefresh } from '@/hooks/useSyncAndRefresh';
+import { useExperienceTheme } from '@/hooks/useExperienceTheme';
 import { toast } from 'sonner';
 
 const moneyFormat = new Intl.NumberFormat('en-MY', {
@@ -104,6 +105,7 @@ function signedAmount(transaction: Transaction) {
 
 export function CashflowCockpit() {
   const router = useRouter();
+  const { themeId, meta: themeMeta } = useExperienceTheme();
   const { selectedMonth, setSelectedMonth, setQuickAddOpen, setAiPrefill } = useAppStore();
   const { data: sheetMonths = [] } = useMonthList();
   const { transactions = [], isLoading, error } = useTransactions(selectedMonth ? { period: selectedMonth } : undefined);
@@ -411,10 +413,22 @@ export function CashflowCockpit() {
       <section className="px-4 sm:px-0 pb-5">
         <SpotlightSurface className="p-5 sm:p-7 space-y-5">
           <div className="flex items-center justify-between gap-2">
-            <div className="space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-muted-foreground">
-                {monthName(selectedMonth)} Overview
+                {monthName(selectedMonth)} {themeMeta.heroPrefix}
               </span>
+              {themeId !== 'atelier' && (
+                <Link
+                  href="/settings"
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider border border-[var(--hairline)] transition-opacity hover:opacity-80"
+                  style={{
+                    background: 'color-mix(in srgb, var(--volt) 15%, transparent)',
+                    color: 'var(--volt)',
+                  }}
+                >
+                  {themeMeta.badgeText}
+                </Link>
+              )}
             </div>
             <button
               type="button"

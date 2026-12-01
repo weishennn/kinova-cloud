@@ -65,6 +65,7 @@ import {
 import { parseNaturalExpense } from '@/lib/natural-expense-parser';
 import { saveCategoryCaps } from '@/lib/category-budget-helper';
 import { broadcastCrossTabEvent } from '@/lib/cache-manager';
+import { useExperienceTheme } from '@/hooks/useExperienceTheme';
 import { toast } from 'sonner';
 
 interface ReceiptPriceSearchProps {
@@ -191,6 +192,7 @@ function renderMarkdownInline(text: string) {
 
 export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptPriceSearchProps) {
   const router = useRouter();
+  const { meta: themeMeta } = useExperienceTheme();
   const [draftQuery, setDraftQuery] = useState('');
   const [query, setQuery] = useState('');
   const [activeIntent, setActiveIntent] = useState<'none' | 'price' | 'analytics' | 'stock' | 'copilot'>('none');
@@ -1014,19 +1016,26 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
   };
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col justify-between text-[#F5F4EF] overflow-hidden bg-gradient-to-b from-[#0C1210] via-[#090D0C] to-[#060807]">
-      {/* Atelier Emerald & Warm Gold Ambient Glow */}
+    <div className="fixed inset-0 z-30 flex flex-col justify-between text-[#F5F4EF] overflow-hidden bg-gradient-to-b from-[#06070A] via-[#050608] to-[#000000]">
+      {/* Theme-Aware Aurora Ambient Glow */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[400px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(45,212,160,0.22),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-30"
+        style={{
+          background:
+            'radial-gradient(ellipse 85% 65% at 50% -10%, var(--volt) 0%, var(--volt-2) 45%, transparent 72%)',
+        }}
         aria-hidden="true"
       />
       <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[300px] bg-[radial-gradient(circle_at_50%_100%,rgba(229,184,92,0.12),transparent_60%)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[320px] opacity-20"
+        style={{
+          background: 'radial-gradient(circle at 50% 100%, var(--volt-2) 0%, transparent 62%)',
+        }}
         aria-hidden="true"
       />
 
       {/* Top Header */}
-      <header className="relative z-10 shrink-0 h-14 sm:h-16 flex items-center justify-between px-4 sm:px-6 pt-safe border-b border-white/10 bg-[#0C1210]/85 backdrop-blur-xl">
+      <header className="relative z-10 shrink-0 h-14 sm:h-16 flex items-center justify-between px-4 sm:px-6 pt-safe border-b border-white/10 bg-black/75 backdrop-blur-xl">
         {onClose ? (
           <button
             type="button"
@@ -1048,10 +1057,16 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
 
         {/* Center Pill Badge */}
         <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/12 backdrop-blur-md shadow-inner">
-          <Sparkles size={14} className="text-emerald-400" />
-          <span className="font-semibold text-sm tracking-tight text-white">Kinova AI</span>
-          <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[10px] uppercase font-bold tracking-wider">
-            Atelier
+          <Sparkles size={14} style={{ color: 'var(--volt)' }} />
+          <span className="font-semibold text-sm tracking-tight text-white">{themeMeta.aiPersonaName}</span>
+          <span
+            className="px-1.5 py-0.5 rounded-md font-mono text-[10px] uppercase font-bold tracking-wider"
+            style={{
+              background: 'color-mix(in srgb, var(--volt) 22%, transparent)',
+              color: 'var(--volt)',
+            }}
+          >
+            {themeMeta.badgeText}
           </span>
         </div>
 
@@ -1076,14 +1091,22 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
         {query.trim().length === 0 ? (
           /* Welcome Screen */
           <div className="flex-1 flex flex-col items-center justify-center text-center max-w-md mx-auto py-8">
-            <div className="w-16 h-16 rounded-2xl bg-[#11221D] border border-emerald-400/30 backdrop-blur-xl flex items-center justify-center text-emerald-300 shadow-[0_0_32px_rgba(45,212,160,0.22)] mb-5">
+            <div
+              className="w-16 h-16 rounded-2xl border backdrop-blur-xl flex items-center justify-center mb-5"
+              style={{
+                background: 'linear-gradient(135deg, color-mix(in srgb, var(--volt) 22%, #08090C), color-mix(in srgb, var(--volt-2) 16%, #08090C))',
+                borderColor: 'color-mix(in srgb, var(--volt) 38%, transparent)',
+                color: 'var(--volt)',
+                boxShadow: '0 0 36px -6px var(--volt)',
+              }}
+            >
               <Sparkles size={28} strokeWidth={1.8} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2">
               有什么可以帮你的？
             </h1>
             <p className="text-xs sm:text-sm text-white/60 max-w-xs sm:max-w-sm mb-6 leading-relaxed">
-              随时问小票单价、月度消费分析、或获取最新股票与投资市场洞察。
+              {themeMeta.aiGreetingHint} · 随时问小票单价、月度消费分析或市场洞察。
             </p>
 
             {/* Quick Suggestion Chips */}
@@ -1111,7 +1134,13 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
           /* Inquiry Results Area */
           <div className="w-full max-w-2xl mx-auto flex flex-col gap-4 py-2">
             {/* User Query Bubble */}
-            <div className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[#0D6E52] to-[#118C68] text-white px-4 py-2.5 text-sm font-medium shadow-lg border border-emerald-400/25">
+            <div
+              className="self-end max-w-[85%] rounded-2xl rounded-br-sm px-4 py-2.5 text-sm font-semibold shadow-lg border border-white/20"
+              style={{
+                background: 'linear-gradient(135deg, var(--volt) 0%, color-mix(in srgb, var(--volt) 72%, var(--volt-2)) 100%)',
+                color: 'var(--volt-fg)',
+              }}
+            >
               {query}
             </div>
 
@@ -1121,7 +1150,14 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
                 {/* Header */}
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                    <div
+                      className="w-9 h-9 rounded-xl border flex items-center justify-center"
+                      style={{
+                        background: 'color-mix(in srgb, var(--volt) 20%, transparent)',
+                        borderColor: 'color-mix(in srgb, var(--volt) 35%, transparent)',
+                        color: 'var(--volt)',
+                      }}
+                    >
                       <PieChart size={18} />
                     </div>
                     <div>
@@ -1140,14 +1176,28 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
                 {/* Big Total Hero */}
                 <div className="flex flex-col gap-1">
                   <span className="text-xs uppercase tracking-wider text-white/50 font-semibold">总共支出 Total Spent</span>
-                  <div className="text-3xl sm:text-4xl font-black font-mono tracking-tight text-emerald-400 flex items-baseline gap-2">
+                  <div
+                    className="text-3xl sm:text-4xl font-black font-mono tracking-tight flex items-baseline gap-2"
+                    style={{ color: 'var(--volt)' }}
+                  >
                     <span>{formatPrice(analyticsResult.currency, analyticsResult.totalSpent)}</span>
                     {analyticsResult.percentageChange !== null && (
-                      <span className={`text-xs sm:text-sm font-bold px-2 py-0.5 rounded-lg flex items-center gap-0.5 ${
-                        analyticsResult.percentageChange > 0
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                          : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                      }`}>
+                      <span
+                        className={`text-xs sm:text-sm font-bold px-2 py-0.5 rounded-lg flex items-center gap-0.5 ${
+                          analyticsResult.percentageChange > 0
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            : 'border'
+                        }`}
+                        style={
+                          analyticsResult.percentageChange <= 0
+                            ? {
+                                background: 'color-mix(in srgb, var(--volt) 20%, transparent)',
+                                borderColor: 'color-mix(in srgb, var(--volt) 35%, transparent)',
+                                color: 'var(--volt)',
+                              }
+                            : undefined
+                        }
+                      >
                         {analyticsResult.percentageChange > 0 ? (
                           <>
                             <TrendingUp size={13} />
@@ -1997,13 +2047,13 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
       </main>
 
       {/* Bottom Floating Composer & Swipe Up Dock */}
-      <footer className="relative z-20 shrink-0 flex flex-col border-t border-white/10 bg-[#090D0C]/95 backdrop-blur-2xl">
+      <footer className="relative z-20 shrink-0 flex flex-col border-t border-white/10 bg-black/90 backdrop-blur-2xl">
         <div className="w-full max-w-2xl mx-auto px-4 sm:px-6 pt-3 pb-2">
           <form
             onSubmit={handleAskSubmit}
-            className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-white/[0.08] hover:bg-white/[0.11] focus-within:bg-white/[0.13] border border-white/15 focus-within:border-emerald-400/50 backdrop-blur-2xl shadow-xl transition-all"
+            className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-white/[0.08] hover:bg-white/[0.11] focus-within:bg-white/[0.13] border border-white/15 focus-within:border-[var(--volt)] backdrop-blur-2xl shadow-xl transition-all"
           >
-            <Sparkles size={18} className="text-emerald-400 shrink-0" />
+            <Sparkles size={18} className="shrink-0" style={{ color: 'var(--volt)' }} />
             <input
               ref={inputRef}
               type="text"
@@ -2029,7 +2079,11 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
             <button
               type="submit"
               disabled={!draftQuery.trim()}
-              className="w-9 h-9 rounded-xl bg-[#0D6E52] hover:bg-[#118C68] active:scale-95 text-white flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md shrink-0 cursor-pointer"
+              style={{
+                background: 'linear-gradient(135deg, var(--volt) 0%, color-mix(in srgb, var(--volt) 72%, var(--volt-2)) 100%)',
+                color: 'var(--volt-fg)',
+              }}
+              className="w-9 h-9 rounded-xl active:scale-95 flex items-center justify-center transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md shrink-0 cursor-pointer"
               aria-label="Send query"
             >
               <ArrowUp size={18} />
@@ -2054,7 +2108,7 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
             }}
             className="w-full py-3 pb-safe flex flex-col items-center justify-center gap-1 cursor-pointer select-none bg-black/40 hover:bg-black/60 active:bg-black/80 border-t border-white/5 transition-all group"
           >
-            <ChevronUp size={18} className="text-emerald-400 group-hover:-translate-y-1 transition-transform animate-bounce" />
+            <ChevronUp size={18} className="group-hover:-translate-y-1 transition-transform animate-bounce" style={{ color: 'var(--volt)' }} />
             <span className="text-[11px] font-semibold text-white/80 tracking-wider">
               向上轻划或点击返回主页 (Swipe up to return)
             </span>

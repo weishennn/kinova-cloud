@@ -10,6 +10,8 @@ import { EditInstallmentModal } from './edit-installment-modal';
 import { AutoRecordScheduler } from './auto-record-scheduler';
 import { AppHeader } from './app-header';
 import { ConfirmDialog } from './confirm-dialog';
+import { ThemeAtmosphere } from './theme-atmosphere';
+import { useExperienceTheme } from '@/hooks/useExperienceTheme';
 import { useCloudSettingsSync } from '@/hooks/useCloudSettingsSync';
 import { MobileDock } from '@/components/monolith/mobile-dock';
 import { RECEIPT_PRICE_SEARCH_PATH } from '@/lib/receipt-price-search-route';
@@ -28,6 +30,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const { syncAndRefresh } = useSyncAndRefresh();
+  const { meta: themeMeta } = useExperienceTheme();
   const isKinovaAIOpen = useAppStore((s) => s.isKinovaAIOpen);
   const setKinovaAIOpen = useAppStore((s) => s.setKinovaAIOpen);
 
@@ -411,7 +414,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [queryClient]);
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground selection:bg-emerald-500/30 overflow-x-clip antialiased money-cockpit-shell">
+    <div className="relative min-h-screen bg-background text-foreground selection:bg-[var(--volt)]/30 overflow-x-clip antialiased money-cockpit-shell">
       {/* Multi-stop drifting ambient aurora canvas (keeps body pure #000000 / #FAF9F6) */}
       <div
         aria-hidden="true"
@@ -437,7 +440,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           style={{ background: 'linear-gradient(135deg, var(--volt-3), var(--volt))', animationDelay: '-10s' }}
         />
       </div>
-      {/* Background Layer: Kinova AI & Pull-down Pill (Inspired by Ryt Bank) */}
+      <ThemeAtmosphere />
+      {/* Background Layer: Kinova AI & Pull-down Pill */}
       {!isReceiptPriceSearchPage && (
         <div
           className={`fixed inset-0 z-0 overflow-hidden ${!isKinovaAIOpen && !isPulling ? 'invisible pointer-events-none' : ''}`}
@@ -449,13 +453,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             className="absolute top-4 sm:top-5 inset-x-0 mx-auto flex items-center justify-center pointer-events-none z-30"
             style={{ opacity: isKinovaAIOpen ? 0 : pillOpacity }}
           >
-            <div className={`px-4 py-2 rounded-full border backdrop-blur-2xl text-xs font-semibold flex items-center gap-2 transition-all duration-200 shadow-2xl ${
-              isPastThreshold
-                ? 'bg-emerald-950/90 border-emerald-400/70 text-emerald-100 shadow-[0_0_24px_rgba(45,212,160,0.4)] scale-105'
-                : 'bg-[#0F1614]/85 border-white/15 text-white/90'
-            }`}>
-              <Sparkles className={`w-3.5 h-3.5 text-emerald-400 ${isPastThreshold ? 'animate-spin' : ''}`} />
-              <span>{isPastThreshold ? 'Release for Kinova AI' : 'Pull down for Kinova AI'}</span>
+            <div
+              style={
+                isPastThreshold
+                  ? {
+                      background:
+                        'linear-gradient(135deg, var(--volt) 0%, color-mix(in srgb, var(--volt) 72%, var(--volt-2)) 100%)',
+                      color: 'var(--volt-fg)',
+                      boxShadow: '0 0 28px -4px var(--volt)',
+                    }
+                  : undefined
+              }
+              className={`px-4 py-2 rounded-full border backdrop-blur-2xl text-xs font-semibold flex items-center gap-2 transition-all duration-200 shadow-2xl ${
+                isPastThreshold
+                  ? 'border-white/30 scale-105'
+                  : 'bg-[var(--surface-elevated)] border-[var(--hairline)] text-foreground'
+              }`}
+            >
+              <Sparkles
+                className={`w-3.5 h-3.5 ${isPastThreshold ? 'animate-spin' : ''}`}
+                style={!isPastThreshold ? { color: 'var(--volt)' } : undefined}
+              />
+              <span>
+                {isPastThreshold
+                  ? `Release for ${themeMeta.aiPersonaName}`
+                  : `Pull down for ${themeMeta.aiPersonaName}`}
+              </span>
             </div>
           </motion.div>
 

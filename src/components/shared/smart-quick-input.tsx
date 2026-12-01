@@ -65,6 +65,7 @@ import {
   observeHabitCandidate,
 } from '@/lib/habit-memory-engine';
 import { normalizeToCanonicalCategory } from '@/lib/canonical-categories';
+import { useExperienceTheme } from '@/hooks/useExperienceTheme';
 
 const CATEGORY_EMOJIS: Record<string, string> = {
   'Food & Dining': '🍔',
@@ -104,6 +105,7 @@ const EXPENSE_CATEGORIES = [
 export function SmartQuickInput() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { themeId, meta: themeMeta } = useExperienceTheme();
   const { setAiPrefill, setQuickAddOpen, selectedMonth, setSelectedMonth } = useAppStore();
   const { transactions = [] } = useTransactions();
   const [input, setInput] = useState('');
@@ -1803,10 +1805,28 @@ export function SmartQuickInput() {
         </motion.button>
       </form>
 
-      {/* Time-of-day Contextual Quick Suggestions with 1-tap logging */}
-      {!input && !receiptAttachment && !isScanningReceipt && timeOfDaySuggestions.length > 0 && (
+      {/* Time-of-day & Theme Contextual Quick Suggestions */}
+      {!input && !receiptAttachment && !isScanningReceipt && (timeOfDaySuggestions.length > 0 || themeId !== 'atelier') && (
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 px-0.5">
           <span className="text-[11px] font-medium text-muted-foreground shrink-0">Quick:</span>
+          {themeId !== 'atelier' &&
+            themeMeta.quickTagSamples.slice(0, 2).map((q) => (
+              <button
+                key={`theme-q-${q.label}`}
+                type="button"
+                onClick={() => setInput(q.example)}
+                className="inline-flex items-center gap-1 shrink-0 rounded-full px-2.5 py-1 text-[11px] font-medium border transition-all cursor-pointer active:scale-95"
+                style={{
+                  borderColor: 'color-mix(in srgb, var(--volt) 35%, var(--hairline))',
+                  background: 'color-mix(in srgb, var(--volt) 10%, transparent)',
+                  color: 'var(--foreground)',
+                }}
+                title={`Fill ${themeMeta.name} entry: ${q.example}`}
+              >
+                <span>{q.emoji}</span>
+                <span>{q.label}</span>
+              </button>
+            ))}
           {timeOfDaySuggestions.map((item) => (
             <div
               key={item.text}
@@ -1835,8 +1855,15 @@ export function SmartQuickInput() {
 
       {/* Loading state for OCR receipt scanning */}
       {isScanningReceipt && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.08] px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-amber-700 dark:text-amber-400" />
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs text-foreground"
+          style={{
+            borderColor: 'color-mix(in srgb, var(--volt) 35%, transparent)',
+            background: 'color-mix(in srgb, var(--volt) 10%, transparent)',
+          }}
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--volt)' }} />
           <span>Gemini is reading your receipt...</span>
         </div>
       )}
@@ -1851,9 +1878,16 @@ export function SmartQuickInput() {
 
       {/* Assistant Thinking Indicator */}
       {isAssistantThinking && (
-        <div role="status" className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.08] px-3 py-2 text-xs text-emerald-900 dark:text-emerald-200 animate-in fade-in duration-150">
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-700 dark:text-emerald-400" />
-          <span>Kinova is thinking…</span>
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border px-3 py-2 text-xs text-foreground animate-in fade-in duration-150"
+          style={{
+            borderColor: 'color-mix(in srgb, var(--volt) 28%, transparent)',
+            background: 'color-mix(in srgb, var(--volt) 10%, transparent)',
+          }}
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--volt)' }} />
+          <span>{themeMeta.aiPersonaName} is thinking…</span>
         </div>
       )}
 

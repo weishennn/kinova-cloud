@@ -29,11 +29,23 @@ import { toast } from 'sonner';
 import { CockpitPageHeading } from '@/components/money-cockpit/cockpit-page-heading';
 import {
   ACCENT_TONES,
+  ACCENT_TONE_CHANGED_EVENT,
   getSavedAccentTone,
   setSavedAccentTone,
   type AccentToneId,
 } from '@/lib/accent-tone';
-import { Palette } from 'lucide-react';
+import {
+  EXPERIENCE_THEMES,
+  EXPERIENCE_THEME_CHANGED_EVENT,
+  FESTIVAL_SUBMODES,
+  getSavedExperienceTheme,
+  getSavedFestivalSubMode,
+  setSavedExperienceTheme,
+  setSavedFestivalSubMode,
+  type ExperienceThemeId,
+  type FestivalSubModeId,
+} from '@/lib/experience-theme';
+import { Palette, Wand2, CalendarHeart } from 'lucide-react';
 import { GoogleAccountAndAdminPanel } from '@/components/settings/google-account-admin-panel';
 import { MerchantRulesManager } from '@/components/settings/merchant-rules-manager';
 import { WhatKinovaKnows } from '@/components/settings/what-kinova-knows';
@@ -86,6 +98,8 @@ export default function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mounted, setMounted] = useState(false);
   const [accentTone, setAccentTone] = useState<AccentToneId>('default');
+  const [experienceTheme, setExperienceTheme] = useState<ExperienceThemeId>('atelier');
+  const [festivalSubMode, setFestivalSubMode] = useState<FestivalSubModeId>('auto');
   const [apiUrl, setApiUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [proxyToken, setProxyToken] = useState('');
@@ -590,6 +604,8 @@ export default function SettingsPage() {
   useEffect(() => {
     setMounted(true);
     setAccentTone(getSavedAccentTone());
+    setExperienceTheme(getSavedExperienceTheme());
+    setFestivalSubMode(getSavedFestivalSubMode());
     const url = getApiUrl();
     setApiUrl(url);
     setApiKey(getApiKey());
@@ -601,16 +617,25 @@ export default function SettingsPage() {
     void fetchBackupStatus();
     void loadDriveBackups();
 
+    const syncThemeAndTone = () => {
+      setAccentTone(getSavedAccentTone());
+      setExperienceTheme(getSavedExperienceTheme());
+      setFestivalSubMode(getSavedFestivalSubMode());
+    };
     const handleRecoveryUpdate = () => refreshPlanRecovery();
     window.addEventListener(PLAN_RECOVERY_UPDATED_EVENT, handleRecoveryUpdate);
     window.addEventListener(SETTINGS_UPDATED_EVENT, handleRecoveryUpdate);
     window.addEventListener(SYNC_STATUS_EVENT, handleRecoveryUpdate);
     window.addEventListener(CONFLICT_UPDATED_EVENT, handleRecoveryUpdate);
+    window.addEventListener(ACCENT_TONE_CHANGED_EVENT, syncThemeAndTone);
+    window.addEventListener(EXPERIENCE_THEME_CHANGED_EVENT, syncThemeAndTone);
     return () => {
       window.removeEventListener(PLAN_RECOVERY_UPDATED_EVENT, handleRecoveryUpdate);
       window.removeEventListener(SETTINGS_UPDATED_EVENT, handleRecoveryUpdate);
       window.removeEventListener(SYNC_STATUS_EVENT, handleRecoveryUpdate);
       window.removeEventListener(CONFLICT_UPDATED_EVENT, handleRecoveryUpdate);
+      window.removeEventListener(ACCENT_TONE_CHANGED_EVENT, syncThemeAndTone);
+      window.removeEventListener(EXPERIENCE_THEME_CHANGED_EVENT, syncThemeAndTone);
     };
   }, []);
 
@@ -1199,7 +1224,7 @@ export default function SettingsPage() {
             {!googleUser && (
               <a
                 href="/api/auth/google/login"
-                className="flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white font-semibold transition-colors"
+                className="monolith-btn-primary !min-h-9 !rounded-xl px-3.5 py-2 text-xs"
               >
                 <Cloud className="h-3.5 w-3.5" />
                 <span>Sign in with Google</span>
@@ -1219,11 +1244,11 @@ export default function SettingsPage() {
                     placeholder="https://script.google.com/macros/s/.../exec"
                     value={apiUrl}
                     onChange={(e) => setApiUrl(e.target.value)}
-                    className="flex-1 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-3 text-xs text-slate-950 dark:text-white font-mono outline-none focus:border-emerald-500 transition-colors"
+                    className="flex-1 rounded-2xl border border-[var(--hairline)] bg-white dark:bg-zinc-950 p-3 text-xs text-foreground font-mono outline-none focus:border-[var(--volt)] transition-colors"
                   />
                   <button
                     type="submit"
-                    className="px-5 py-3 rounded-2xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white dark:text-white font-semibold text-xs transition-all cursor-pointer shrink-0"
+                    className="monolith-btn-primary !rounded-2xl px-5 py-3 text-xs shrink-0"
                   >
                     Save Connection
                   </button>
@@ -1332,7 +1357,7 @@ export default function SettingsPage() {
                     }
                   }}
                   disabled={isTesting}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white dark:text-white font-semibold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer disabled:opacity-50"
+                  className="monolith-btn-primary !min-h-10 !rounded-xl px-4 py-2.5 text-xs"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${isTesting ? 'animate-spin' : ''}`} />
                   <span>{isTesting ? 'Synchronizing Sheets...' : 'Force Full Sync to Google Sheet'}</span>
@@ -1342,7 +1367,12 @@ export default function SettingsPage() {
                   type="button"
                   onClick={handleSetupTabs}
                   disabled={isSettingUpTabs}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D6E52] hover:bg-[#0A5740] dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white dark:text-white font-semibold text-xs shadow-md transition-all cursor-pointer disabled:opacity-50"
+                  style={{
+                    borderColor: 'color-mix(in srgb, var(--volt) 35%, transparent)',
+                    background: 'color-mix(in srgb, var(--volt) 12%, transparent)',
+                    color: 'var(--volt)',
+                  }}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
                 >
                   <Layers className={`h-3.5 w-3.5 ${isSettingUpTabs ? 'animate-spin' : ''}`} />
                   <span>{isSettingUpTabs ? 'Formatting Sheets...' : 'Setup Recurring & Installments Tabs'}</span>
@@ -1865,6 +1895,104 @@ export default function SettingsPage() {
                 );
               })}
             </div>
+          </div>
+
+          {/* Experience Theme Studio (5 Creative Worlds + Festivals Suite) */}
+          <div className="space-y-3.5 py-4 border-t border-slate-100 dark:border-zinc-800/80">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-xl bg-slate-100 dark:bg-zinc-800 flex items-center justify-center" style={{ color: 'var(--volt)' }}>
+                <Wand2 className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="font-semibold text-slate-950 dark:text-white text-sm">Experience Theme</div>
+                <div className="text-xs text-slate-600 dark:text-zinc-400">
+                  Transform the entire app vibe, card geometry, ambient effects, AI concierge &amp; framing
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {EXPERIENCE_THEMES.map((world) => {
+                const isSelected = experienceTheme === world.id;
+                return (
+                  <button
+                    key={world.id}
+                    type="button"
+                    onClick={() => {
+                      setExperienceTheme(world.id);
+                      setSavedExperienceTheme(world.id, { applyDefaultTone: true });
+                      toast.success(`Experience switched to ${world.name}`);
+                    }}
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: 'var(--volt)',
+                            background: 'linear-gradient(135deg, color-mix(in srgb, var(--volt) 16%, transparent), color-mix(in srgb, var(--volt-2) 12%, transparent))',
+                            boxShadow: '0 8px 22px -12px var(--volt)',
+                          }
+                        : undefined
+                    }
+                    className={`text-left rounded-2xl border p-3.5 transition-all active:scale-[0.98] cursor-pointer ${
+                      isSelected
+                        ? 'text-foreground'
+                        : 'border-slate-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-950/70 hover:border-foreground/25 text-slate-700 dark:text-zinc-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-xs text-foreground">{world.name}</span>
+                      <span
+                        className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-md"
+                        style={
+                          isSelected
+                            ? { background: 'var(--volt)', color: 'var(--volt-fg)' }
+                            : { background: 'var(--surface-spotlight)', color: 'var(--volt)' }
+                        }
+                      >
+                        {isSelected ? 'Active' : world.badgeText.split(' ')[0]}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-1 leading-snug">{world.tagline}</p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {experienceTheme === 'festival' && (
+              <div className="rounded-2xl border border-[var(--hairline)] bg-black/[0.025] dark:bg-white/[0.03] p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                  <CalendarHeart className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
+                  <span>Festival Celebration Mode</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {FESTIVAL_SUBMODES.map((sub) => {
+                    const active = festivalSubMode === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => {
+                          setFestivalSubMode(sub.id);
+                          setSavedFestivalSubMode(sub.id, true);
+                          toast.success(`Festival mode: ${sub.name}`);
+                        }}
+                        style={
+                          active
+                            ? { background: 'var(--volt)', color: 'var(--volt-fg)' }
+                            : undefined
+                        }
+                        className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all active:scale-95 cursor-pointer ${
+                          active
+                            ? 'border-transparent shadow-sm'
+                            : 'border-slate-200 dark:border-zinc-800 text-muted-foreground hover:text-foreground'
+                        }`}
+                      >
+                        {sub.shortLabel}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Color Tone Swatches */}

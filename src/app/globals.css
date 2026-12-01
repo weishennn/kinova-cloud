@@ -660,6 +660,107 @@ a, button, [role="button"], input, select, textarea {
   }
 }
 
+/* ============================================================================
+   EXPERIENCE THEMES (data-theme-world="web3" | "futuristic" | "vault" | "festival")
+   ============================================================================ */
+
+/* Web3 Cyber Vault: crisp faceted cards, neon cyber grid edges, monospace metric accents */
+html[data-theme-world="web3"] .atelier-card,
+html[data-theme-world="web3"] .atelier-hero-surface {
+  border-radius: 0.9rem;
+  border-color: color-mix(in srgb, var(--volt) 32%, var(--hairline));
+  box-shadow:
+    var(--surface-shadow),
+    0 0 28px -12px color-mix(in srgb, var(--volt) 45%, transparent),
+    inset 0 0 18px -10px color-mix(in srgb, var(--volt-2) 30%, transparent);
+}
+html[data-theme-world="web3"] .num-hero {
+  font-family: var(--font-geist-mono), monospace;
+  letter-spacing: -0.05em;
+}
+
+/* Futuristic Orbital HUD: angular cockpit bezels, corner reticle highlights */
+html[data-theme-world="futuristic"] .atelier-card,
+html[data-theme-world="futuristic"] .atelier-hero-surface {
+  border-radius: 0.65rem;
+  border-color: color-mix(in srgb, var(--volt) 36%, var(--hairline));
+  box-shadow:
+    var(--surface-shadow),
+    0 0 0 1px color-mix(in srgb, var(--volt) 12%, transparent),
+    0 18px 40px -22px color-mix(in srgb, var(--volt) 48%, transparent);
+}
+html[data-theme-world="futuristic"] .atelier-hero-surface::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: 0.45rem;
+  border: 1px dashed color-mix(in srgb, var(--volt) 22%, transparent);
+  pointer-events: none;
+}
+
+/* Obsidian Private Bank Vault: precision Swiss architectural frame */
+html[data-theme-world="vault"] .atelier-card,
+html[data-theme-world="vault"] .atelier-hero-surface {
+  border-radius: 1rem;
+  border-color: color-mix(in srgb, var(--volt) 24%, var(--hairline));
+  box-shadow:
+    var(--surface-shadow),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 color-mix(in srgb, var(--volt) 35%, transparent);
+}
+
+/* Festivals Suite: plush celebratory curves & luminous multi-hue warmth */
+html[data-theme-world="festival"] .atelier-hero-surface {
+  border-radius: 2rem;
+  border-color: color-mix(in srgb, var(--volt) 34%, var(--hairline));
+  box-shadow:
+    var(--surface-shadow),
+    0 24px 60px -22px color-mix(in srgb, var(--volt) 55%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+html[data-theme-world="festival"] .atelier-card {
+  border-radius: 1.75rem;
+  border-color: color-mix(in srgb, var(--volt-2) 22%, var(--hairline));
+}
+
+@keyframes hud-scan {
+  0% { transform: translateY(-120px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { transform: translateY(105vh); opacity: 0; }
+}
+.animate-hud-scan {
+  animation: hud-scan 7.5s linear infinite;
+}
+
+@keyframes festival-fall {
+  0% { transform: translate3d(0, -24px, 0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.55; }
+  85% { opacity: 0.45; }
+  100% { transform: translate3d(26px, 102vh, 0) rotate(180deg); opacity: 0; }
+}
+.animate-festival-fall {
+  animation: festival-fall 12s linear infinite;
+}
+
+@keyframes festival-rise {
+  0% { transform: translate3d(0, 24px, 0) scale(0.9); opacity: 0; }
+  15% { opacity: 0.45; }
+  85% { opacity: 0.35; }
+  100% { transform: translate3d(-22px, -104vh, 0) scale(1.08); opacity: 0; }
+}
+.animate-festival-rise {
+  animation: festival-rise 13s linear infinite;
+}
+
+@keyframes festival-twinkle {
+  0%, 100% { transform: scale(0.7); opacity: 0.15; }
+  50% { transform: scale(1.35); opacity: 0.65; }
+}
+.animate-festival-twinkle {
+  animation: festival-twinkle 4.2s ease-in-out infinite;
+}
+
 /* Respect user's motion preference for performance and accessibility */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {

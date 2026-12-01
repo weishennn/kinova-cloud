@@ -143,28 +143,37 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
             transition={{ type: 'spring', stiffness: 450, damping: 30 }}
             className="fixed top-14 sm:top-16 inset-x-0 mx-auto z-40 flex items-center justify-center pointer-events-none select-none"
           >
-            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-zinc-950/90 border border-slate-200 dark:border-white/[0.15] backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.7)] text-xs font-semibold">
+            <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-zinc-950/90 border border-[var(--hairline)] backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.5)] text-xs font-semibold">
               {showSuccess ? (
                 <>
-                  <div className="flex items-center justify-center h-4 w-4 rounded-full bg-emerald-500/20 text-emerald-800 dark:text-emerald-400">
+                  <div
+                    className="flex items-center justify-center h-4 w-4 rounded-full"
+                    style={{ background: 'color-mix(in srgb, var(--volt) 20%, transparent)', color: 'var(--volt)' }}
+                  >
                     <Check className="h-3 w-3" />
                   </div>
-                  <span className="text-emerald-800 dark:text-emerald-300 font-mono text-[11px]">Synced ⚡</span>
+                  <span className="font-mono text-[11px]" style={{ color: 'var(--volt)' }}>Synced ⚡</span>
                 </>
               ) : isRefreshing || isHookRefreshing ? (
                 <>
-                  <RefreshCw className="h-3.5 w-3.5 text-emerald-800 dark:text-emerald-400 animate-spin" />
-                  <span className="text-slate-800 dark:text-zinc-200 font-medium text-[11px]">Syncing...</span>
+                  <RefreshCw className="h-3.5 w-3.5 animate-spin" style={{ color: 'var(--volt)' }} />
+                  <span className="text-foreground font-medium text-[11px]">Syncing...</span>
                 </>
               ) : (
                 <>
-                  <div 
+                  <div
                     className="flex items-center justify-center transition-transform duration-150"
                     style={{ transform: `rotate(${progress >= 1 ? 180 : progress * 180}deg)` }}
                   >
-                    <ArrowDown className={`h-3.5 w-3.5 ${progress >= 1 ? 'text-emerald-800 dark:text-emerald-400' : 'text-slate-600 dark:text-zinc-400'}`} />
+                    <ArrowDown
+                      className="h-3.5 w-3.5"
+                      style={{ color: progress >= 1 ? 'var(--volt)' : undefined }}
+                    />
                   </div>
-                  <span className={`text-[11px] ${progress >= 1 ? 'text-emerald-800 dark:text-emerald-300 font-bold' : 'text-slate-600 dark:text-zinc-400'}`}>
+                  <span
+                    className={`text-[11px] ${progress >= 1 ? 'font-bold' : 'text-muted-foreground'}`}
+                    style={progress >= 1 ? { color: 'var(--volt)' } : undefined}
+                  >
                     {progress >= 1 ? 'Release to sync' : 'Pull to refresh'}
                   </span>
                 </>

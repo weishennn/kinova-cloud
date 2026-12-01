@@ -292,29 +292,54 @@ export function SplitwiseTripPanel({
 
   return (
     <section
-      className="rounded-3xl border border-emerald-300/50 dark:border-emerald-400/15 bg-emerald-50/65 dark:bg-emerald-500/[0.045] p-4 sm:p-5 space-y-4"
+      className="atelier-card p-4 sm:p-5 space-y-4"
+      style={{
+        borderColor: 'color-mix(in srgb, var(--volt) 30%, var(--hairline))',
+        background:
+          'linear-gradient(135deg, color-mix(in srgb, var(--volt) 8%, transparent), transparent 65%), var(--surface-elevated)',
+      }}
       aria-labelledby={`splitwise-heading-${domKey}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3 min-w-0">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+          <span
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+            style={{
+              background: 'color-mix(in srgb, var(--volt) 15%, transparent)',
+              color: 'var(--volt)',
+            }}
+          >
             <Link2 className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h3
                 id={`splitwise-heading-${domKey}`}
-                className="text-sm font-bold text-slate-950 dark:text-white"
+                className="text-sm font-bold text-foreground"
               >
                 Trixpense Shared Trip
               </h3>
               {connection && (
                 <>
-                  <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
+                  <span
+                    className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border"
+                    style={{
+                      background: 'color-mix(in srgb, var(--volt) 15%, transparent)',
+                      borderColor: 'color-mix(in srgb, var(--volt) 28%, transparent)',
+                      color: 'var(--volt)',
+                    }}
+                  >
                     Linked · {connection.inviteCode}
                   </span>
                   {connection.includeInBudget !== false && (
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-500/25">
+                    <span
+                      className="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
+                      style={{
+                        background: 'color-mix(in srgb, var(--volt) 15%, transparent)',
+                        borderColor: 'color-mix(in srgb, var(--volt) 28%, transparent)',
+                        color: 'var(--volt)',
+                      }}
+                    >
                       ✓ Synced to Flow &amp; Overview
                     </span>
                   )}
@@ -394,7 +419,7 @@ export function SplitwiseTripPanel({
             />
             <button
               type="submit"
-              className="h-10 rounded-xl bg-slate-900 dark:bg-[#0D6E52] dark:bg-emerald-600 px-4 text-xs font-semibold text-white hover:opacity-90"
+              className="monolith-btn-primary !min-h-10 !h-10 !rounded-xl px-4 text-xs"
             >
               Save URL
             </button>
@@ -440,7 +465,7 @@ export function SplitwiseTripPanel({
         <button
           type="submit"
           disabled={loadState === 'loading' || codeDraft.trim().length !== 8}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0D6E52] dark:bg-emerald-600 px-4 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="monolith-btn-primary min-h-11 !rounded-xl px-4 text-sm font-semibold"
         >
           {loadState === 'loading' ? (
             <RefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />

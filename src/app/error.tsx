@@ -43,7 +43,13 @@ export default function ErrorBoundary({
         </div>
 
         {repaired && (
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full">
+          <div
+            className="inline-flex items-center gap-1.5 text-[11px] font-medium px-3 py-1 rounded-full"
+            style={{
+              color: 'var(--volt)',
+              background: 'color-mix(in srgb, var(--volt) 12%, transparent)',
+            }}
+          >
             <ShieldCheck className="w-3.5 h-3.5" />
             <span>Disposable read cache cleared safely</span>
           </div>
@@ -53,7 +59,7 @@ export default function ErrorBoundary({
           <button
             type="button"
             onClick={() => reset()}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-semibold shadow-sm active:scale-95 transition-all cursor-pointer"
+            className="monolith-btn-primary !min-h-10 !rounded-xl px-4 py-2.5 text-xs"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Try Again</span>
@@ -64,7 +70,7 @@ export default function ErrorBoundary({
             onClick={handleRepairAndRetry}
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--cockpit-surface-soft)] hover:bg-[var(--cockpit-line)] text-[var(--cockpit-text)] text-xs font-semibold border border-[var(--cockpit-line)] active:scale-95 transition-all cursor-pointer"
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <ShieldCheck className="w-3.5 h-3.5" style={{ color: 'var(--volt)' }} />
             <span>Repair Cache & Retry</span>
           </button>
 
