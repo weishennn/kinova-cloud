@@ -412,6 +412,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative min-h-screen bg-background text-foreground selection:bg-emerald-500/30 overflow-x-clip antialiased money-cockpit-shell">
+      {/* Subtle drifting ambient aurora layer (keeps body pure #000000 / #FAF9F6) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden z-0"
+      >
+        <div
+          className="absolute -top-28 -right-24 h-80 w-80 rounded-full blur-[110px] opacity-[0.06] dark:opacity-[0.12] animate-aurora-float"
+          style={{ background: 'var(--volt)' }}
+        />
+        <div
+          className="absolute top-[42%] -left-32 h-72 w-72 rounded-full blur-[120px] opacity-[0.04] dark:opacity-[0.08] animate-aurora-float"
+          style={{ background: 'var(--volt)', animationDelay: '-6s' }}
+        />
+      </div>
       {/* Background Layer: Kinova AI & Pull-down Pill (Inspired by Ryt Bank) */}
       {!isReceiptPriceSearchPage && (
         <div

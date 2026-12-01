@@ -153,10 +153,31 @@ export interface BinanceTradeRealizedInfo {
   returnPctWeighted: number;
 }
 
+export interface RecycledCapitalMetrics {
+  /** Peak net out-of-pocket capital committed (excludes rolled-over sell proceeds & profits) */
+  netCapitalInvestedUsd: number;
+  /** Gross cumulative BUY cash outflow before accounting for recycled proceeds */
+  grossBuyTurnoverUsd: number;
+  /** Gross cumulative SELL cash proceeds */
+  grossSellProceedsUsd: number;
+  /** Current open market value of holdings in this bucket */
+  currentValueUsd: number;
+  /** Realized + Unrealized PnL combined */
+  totalEarnedFifoUsd: number;
+  totalEarnedWeightedUsd: number;
+  roiPctFifo: number;
+  roiPctWeighted: number;
+}
+
 export interface BinanceAnalyticsReport {
   holdings: BinanceHoldingSummary[];
   fundingSummary: BinanceFundingSummary;
   tradeRealizedMap: Record<string, BinanceTradeRealizedInfo>;
+  classMetrics: {
+    crypto: RecycledCapitalMetrics;
+    stocks: RecycledCapitalMetrics;
+    overall: RecycledCapitalMetrics;
+  };
   totals: {
     totalValueUsd: number;
     totalValueMyr: number;
@@ -856,6 +877,57 @@ export function computeFundingSummary(
   return summary;
 }
 
+/**
+ * Computes true net out-of-pocket capital invested (peak net cash drawdown)
+ * so selling $1,100 and reinvesting $1,100 keeps invested capital at $1,000
+ * rather than double-counting $2,100.
+ */
+export function computeRecycledCapitalMetrics(
+  trades: BinanceTradeExecution[],
+  holdings: BinanceHoldingSummary[]
+): RecycledCapitalMetrics {
+  const sortedTrades = [...trades].sort((a, b) => a.timestamp - b.timestamp);
+  let runningCash = 0;
+  let minCash = 0;
+  let grossBuyTurnoverUsd = 0;
+  let grossSellProceedsUsd = 0;
+
+  for (const tr of sortedTrades) {
+    if (tr.side === 'BUY') {
+      const outflow = Math.max(0, tr.totalUsd + tr.feeUsd);
+      runningCash -= outflow;
+      grossBuyTurnoverUsd += outflow;
+      if (runningCash < minCash) minCash = runningCash;
+    } else {
+      const inflow = Math.max(0, tr.totalUsd - tr.feeUsd);
+      runningCash += inflow;
+      grossSellProceedsUsd += inflow;
+    }
+  }
+
+  const netCapitalInvestedUsd = Math.max(0, -minCash);
+  const currentValueUsd = holdings.reduce((s, h) => s + (h.totalQty > 1e-8 ? h.marketValueUsd : 0), 0);
+  const unrealizedFifo = holdings.reduce((s, h) => s + (h.isStablecoin ? 0 : h.unrealizedPnlFifoUsd), 0);
+  const unrealizedWeighted = holdings.reduce((s, h) => s + (h.isStablecoin ? 0 : h.unrealizedPnlWeightedUsd), 0);
+  const realizedFifo = holdings.reduce((s, h) => s + (h.isStablecoin ? 0 : h.realizedPnlFifoUsd), 0);
+  const realizedWeighted = holdings.reduce((s, h) => s + (h.isStablecoin ? 0 : h.realizedPnlWeightedUsd), 0);
+
+  const totalEarnedFifoUsd = unrealizedFifo + realizedFifo;
+  const totalEarnedWeightedUsd = unrealizedWeighted + realizedWeighted;
+  const denom = netCapitalInvestedUsd > 0 ? netCapitalInvestedUsd : 0;
+
+  return {
+    netCapitalInvestedUsd,
+    grossBuyTurnoverUsd,
+    grossSellProceedsUsd,
+    currentValueUsd,
+    totalEarnedFifoUsd,
+    totalEarnedWeightedUsd,
+    roiPctFifo: denom > 0 ? (totalEarnedFifoUsd / denom) * 100 : 0,
+    roiPctWeighted: denom > 0 ? (totalEarnedWeightedUsd / denom) * 100 : 0,
+  };
+}
+
 export function computeBinanceAnalytics(params: {
   balances: BinanceWalletBalance[];
   trades: BinanceTradeExecution[];
@@ -1177,10 +1249,35 @@ export function computeBinanceAnalytics(params: {
     ? (trueNetReturnUsd / fundingSummary.netFundedUsd) * 100
     : 0;
 
+  const stockHoldingSet = new Set(holdings.filter((h) => h.assetKind === 'Stock').map((h) => h.asset));
+  const nonStableCryptoHoldings = holdings.filter((h) => !h.isStablecoin && h.assetKind !== 'Stock');
+  const stockHoldings = holdings.filter((h) => !h.isStablecoin && h.assetKind === 'Stock');
+  const cryptoTrades = trades.filter((t) => {
+    const norm = normalizeBinanceAssetSymbol(t.baseAsset, {
+      tickerMap,
+      fromEquityWallet: t.source === 'equity',
+    });
+    return !STABLECOIN_ASSETS.has(norm.symbol) && !stockHoldingSet.has(norm.symbol) && !norm.isStock && t.source !== 'equity';
+  });
+  const stockTrades = trades.filter((t) => {
+    const norm = normalizeBinanceAssetSymbol(t.baseAsset, {
+      tickerMap,
+      fromEquityWallet: t.source === 'equity',
+    });
+    return stockHoldingSet.has(norm.symbol) || norm.isStock || t.source === 'equity';
+  });
+
+  const classMetrics = {
+    crypto: computeRecycledCapitalMetrics(cryptoTrades, nonStableCryptoHoldings),
+    stocks: computeRecycledCapitalMetrics(stockTrades, stockHoldings),
+    overall: computeRecycledCapitalMetrics([...cryptoTrades, ...stockTrades], [...nonStableCryptoHoldings, ...stockHoldings]),
+  };
+
   return {
     holdings,
     fundingSummary,
     tradeRealizedMap,
+    classMetrics,
     totals: {
       totalValueUsd,
       totalValueMyr,

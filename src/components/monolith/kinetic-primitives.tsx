@@ -131,6 +131,16 @@ export function SpotlightSurface({
       onPointerLeave={() => setSpot((s) => ({ ...s, active: false }))}
       className={`atelier-hero-surface ${className}`}
     >
+      {/* Top specular luminous rim */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent dark:via-white/25"
+      />
+      {/* Periodic diagonal glory sheen */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.08] dark:via-white/[0.06] to-transparent animate-glory-sheen"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 transition-opacity duration-500"
@@ -177,16 +187,22 @@ export function KineticProgressTrack({
         initial={{ width: 0 }}
         animate={{ width: `${clamped}%` }}
         transition={{ type: 'spring', stiffness: 160, damping: 24, mass: 0.8 }}
-        className="relative h-full rounded-full"
+        className="relative h-full rounded-full overflow-hidden"
         style={{
           background: `linear-gradient(90deg, ${fillColor}CC 0%, ${fillColor} 100%)`,
-          boxShadow: clamped > 2 ? `0 0 12px ${fillColor}44` : undefined,
+          boxShadow: clamped > 2 ? `0 0 14px ${fillColor}55` : undefined,
         }}
       >
+        {clamped > 10 && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent animate-glory-shimmer"
+          />
+        )}
         {clamped > 4 && (
           <span
             aria-hidden="true"
-            className="absolute right-0 top-0 bottom-0 w-2 rounded-full bg-white/45 dark:bg-white/60 blur-[1px]"
+            className="absolute right-0 top-0 bottom-0 w-2 rounded-full bg-white/50 dark:bg-white/70 blur-[1px]"
           />
         )}
       </motion.div>
@@ -222,7 +238,12 @@ export function RadialGauge({
       className="relative inline-flex items-center justify-center shrink-0"
       style={{ width: size, height: size }}
     >
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-2 rounded-full blur-md opacity-25 dark:opacity-35"
+        style={{ background: color }}
+      />
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90 relative">
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -244,7 +265,7 @@ export function RadialGauge({
           initial={{ strokeDashoffset: circumference }}
           animate={{ strokeDashoffset: targetOffset }}
           transition={{ type: 'spring', stiffness: 120, damping: 22 }}
-          style={{ filter: `drop-shadow(0 0 6px ${color}40)` }}
+          style={{ filter: `drop-shadow(0 0 8px ${color}66)` }}
         />
       </svg>
       {centerLabel !== undefined && (

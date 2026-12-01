@@ -5,6 +5,7 @@ import {
   buildTickerMap,
   computeBinanceAnalytics,
   computeFundingSummary,
+  computeRecycledCapitalMetrics,
   createEmptyBinanceLedger,
   extractWalletUsdValuations,
   mergeSpotAndFundingBalances,
@@ -491,4 +492,123 @@ test('keeps BNB under Crypto even when Earn wallet exists or BN equity price is 
   assert.equal(spcx.realizedPnlFifoUsd, 80);
   assert.equal(spcx.realizedPnlWeightedUsd, 80);
   assert.equal(report.totals.realizedPnlFifoUsd, 80);
+});
+
+test('Recycled capital avoids double-counting reinvested sell proceeds (Buy 1000 -> Sell 1100 -> Buy 1100 -> Sell 1200 => Invested 1000, Earned 200)', () => {
+  const tickerMap = buildTickerMap([
+    { symbol: 'BTCUSDT', price: '100', priceChangePercent: '0' },
+    { symbol: 'NVDAUSDC', price: '100', priceChangePercent: '0' },
+  ]);
+
+  const trades = [
+    // Round-trip Crypto trades reusing proceeds: net out-of-pocket stays $1,000, earned $200
+    {
+      id: 'c-buy-1',
+      timestamp: 1700000000000,
+      date: '2026-01-01',
+      symbol: 'BTCUSDT',
+      baseAsset: 'BTC',
+      quoteAsset: 'USDT',
+      side: 'BUY',
+      source: 'spot',
+      quantity: 10,
+      priceUsd: 100,
+      totalUsd: 1000,
+      feeUsd: 0,
+    },
+    {
+      id: 'c-sell-1',
+      timestamp: 1700001000000,
+      date: '2026-01-02',
+      symbol: 'BTCUSDT',
+      baseAsset: 'BTC',
+      quoteAsset: 'USDT',
+      side: 'SELL',
+      source: 'spot',
+      quantity: 10,
+      priceUsd: 110,
+      totalUsd: 1100,
+      feeUsd: 0,
+    },
+    {
+      id: 'c-buy-2',
+      timestamp: 1700002000000,
+      date: '2026-01-03',
+      symbol: 'BTCUSDT',
+      baseAsset: 'BTC',
+      quoteAsset: 'USDT',
+      side: 'BUY',
+      source: 'spot',
+      quantity: 10,
+      priceUsd: 110,
+      totalUsd: 1100,
+      feeUsd: 0,
+    },
+    {
+      id: 'c-sell-2',
+      timestamp: 1700003000000,
+      date: '2026-01-04',
+      symbol: 'BTCUSDT',
+      baseAsset: 'BTC',
+      quoteAsset: 'USDT',
+      side: 'SELL',
+      source: 'spot',
+      quantity: 10,
+      priceUsd: 120,
+      totalUsd: 1200,
+      feeUsd: 0,
+    },
+    // Separate Stock trade: Buy $500 -> Sell $600 => Invested $500, Earned $100
+    {
+      id: 's-buy-1',
+      timestamp: 1700004000000,
+      date: '2026-01-05',
+      symbol: 'EQNVDA',
+      baseAsset: 'NVDA',
+      quoteAsset: 'USDC',
+      side: 'BUY',
+      source: 'equity',
+      quantity: 5,
+      priceUsd: 100,
+      totalUsd: 500,
+      feeUsd: 0,
+    },
+    {
+      id: 's-sell-1',
+      timestamp: 1700005000000,
+      date: '2026-01-06',
+      symbol: 'EQNVDA',
+      baseAsset: 'NVDA',
+      quoteAsset: 'USDC',
+      side: 'SELL',
+      source: 'equity',
+      quantity: 5,
+      priceUsd: 120,
+      totalUsd: 600,
+      feeUsd: 0,
+    },
+  ];
+
+  const report = computeBinanceAnalytics({
+    balances: [],
+    trades,
+    fundingEvents: [],
+    tickerMap,
+    usdToMyr: 4.4,
+    equityPrices: { NVDA: { priceUsd: 120, change24hPct: 0 } },
+  });
+
+  const cryptoOnly = computeRecycledCapitalMetrics(
+    trades.filter((t) => t.baseAsset === 'BTC'),
+    report.holdings.filter((h) => h.assetKind === 'Crypto')
+  );
+  assert.equal(cryptoOnly.grossBuyTurnoverUsd, 2100);
+  assert.equal(cryptoOnly.netCapitalInvestedUsd, 1000);
+  assert.equal(cryptoOnly.totalEarnedFifoUsd, 200);
+  assert.equal(cryptoOnly.roiPctFifo, 20);
+
+  assert.equal(report.classMetrics.crypto.netCapitalInvestedUsd, 1000);
+  assert.equal(report.classMetrics.crypto.totalEarnedFifoUsd, 200);
+  assert.equal(report.classMetrics.stocks.netCapitalInvestedUsd, 500);
+  assert.equal(report.classMetrics.stocks.totalEarnedFifoUsd, 100);
 });

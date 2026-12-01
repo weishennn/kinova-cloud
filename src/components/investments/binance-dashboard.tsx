@@ -42,11 +42,12 @@ import {
   type TargetCostAssetOption,
 } from '@/components/investments/target-cost-modal';
 import { getBinanceSnapshotKey, saveInvestmentRollup } from '@/lib/binance-browser-cache';
-import type {
-  BinanceAnalyticsReport,
-  BinanceFundingEvent,
-  BinanceHoldingSummary,
-  BinanceTradeExecution,
+import {
+  computeRecycledCapitalMetrics,
+  type BinanceAnalyticsReport,
+  type BinanceFundingEvent,
+  type BinanceHoldingSummary,
+  type BinanceTradeExecution,
 } from '@/lib/binance-sync';
 
 const PieChart = dynamic(() => import('recharts').then((m) => m.PieChart), { ssr: false });
@@ -461,35 +462,55 @@ export function BinanceDashboard() {
 
   const cryptoBreakdown = useMemo(() => {
     const items = holdings.filter((h) => h.assetKind !== 'Stock');
+    const nonStable = items.filter((h) => !h.isStablecoin);
+    const stockSet = new Set(holdings.filter((h) => h.assetKind === 'Stock').map((h) => h.asset));
+    const cryptoTrades = trades.filter((t) => {
+      const sym = String(t.baseAsset || '').toUpperCase().replace(/^LD/, '');
+      return !['USDT', 'USDC', 'FDUSD', 'BUSD', 'DAI', 'TUSD', 'USDP', 'EURI'].includes(sym) && !stockSet.has(sym) && t.source !== 'equity';
+    });
+    const recycled = analytics?.classMetrics?.crypto || computeRecycledCapitalMetrics(cryptoTrades, nonStable);
     const valueUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? h.marketValueUsd : 0), 0);
     const unrlUsd = items.reduce((s, h) => s + (costBasisMethod === 'fifo' ? h.unrealizedPnlFifoUsd : h.unrealizedPnlWeightedUsd), 0);
     const realUsd = items.reduce((s, h) => s + (costBasisMethod === 'fifo' ? h.realizedPnlFifoUsd : h.realizedPnlWeightedUsd), 0);
-    const costUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? (costBasisMethod === 'fifo' ? h.totalCostFifoUsd : h.totalCostWeightedUsd) : 0), 0);
+    const totalEarnedUsd = costBasisMethod === 'fifo' ? recycled.totalEarnedFifoUsd : recycled.totalEarnedWeightedUsd;
+    const roiPct = costBasisMethod === 'fifo' ? recycled.roiPctFifo : recycled.roiPctWeighted;
     return {
       count: items.filter((h) => h.totalQty > 1e-8).length,
       valueUsd,
+      netCapitalInvestedUsd: recycled.netCapitalInvestedUsd,
+      grossBuyTurnoverUsd: recycled.grossBuyTurnoverUsd,
       unrealizedUsd: unrlUsd,
       realizedUsd: realUsd,
-      totalPnlUsd: unrlUsd + realUsd,
-      pct: costUsd > 0 ? (unrlUsd / costUsd) * 100 : 0,
+      totalEarnedUsd,
+      roiPct,
     };
-  }, [holdings, costBasisMethod]);
+  }, [holdings, trades, analytics?.classMetrics?.crypto, costBasisMethod]);
 
   const binanceStockBreakdown = useMemo(() => {
     const items = holdings.filter((h) => h.assetKind === 'Stock');
+    const nonStable = items.filter((h) => !h.isStablecoin);
+    const stockSet = new Set(items.map((h) => h.asset));
+    const stockTrades = trades.filter((t) => {
+      const sym = String(t.baseAsset || '').toUpperCase().replace(/^LD/, '');
+      return stockSet.has(sym) || t.source === 'equity';
+    });
+    const recycled = analytics?.classMetrics?.stocks || computeRecycledCapitalMetrics(stockTrades, nonStable);
     const valueUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? h.marketValueUsd : 0), 0);
     const unrlUsd = items.reduce((s, h) => s + (costBasisMethod === 'fifo' ? h.unrealizedPnlFifoUsd : h.unrealizedPnlWeightedUsd), 0);
     const realUsd = items.reduce((s, h) => s + (costBasisMethod === 'fifo' ? h.realizedPnlFifoUsd : h.realizedPnlWeightedUsd), 0);
-    const costUsd = items.reduce((s, h) => s + (h.totalQty > 1e-8 ? (costBasisMethod === 'fifo' ? h.totalCostFifoUsd : h.totalCostWeightedUsd) : 0), 0);
+    const totalEarnedUsd = costBasisMethod === 'fifo' ? recycled.totalEarnedFifoUsd : recycled.totalEarnedWeightedUsd;
+    const roiPct = costBasisMethod === 'fifo' ? recycled.roiPctFifo : recycled.roiPctWeighted;
     return {
       count: items.filter((h) => h.totalQty > 1e-8).length,
       valueUsd,
+      netCapitalInvestedUsd: recycled.netCapitalInvestedUsd,
+      grossBuyTurnoverUsd: recycled.grossBuyTurnoverUsd,
       unrealizedUsd: unrlUsd,
       realizedUsd: realUsd,
-      totalPnlUsd: unrlUsd + realUsd,
-      pct: costUsd > 0 ? (unrlUsd / costUsd) * 100 : 0,
+      totalEarnedUsd,
+      roiPct,
     };
-  }, [holdings, costBasisMethod]);
+  }, [holdings, trades, analytics?.classMetrics?.stocks, costBasisMethod]);
 
   // Auth / Config states
   if (!isLoading && (httpStatus === 401 || httpStatus === 403)) {
@@ -755,29 +776,61 @@ export function BinanceDashboard() {
         </div>
       </SpotlightSurface>
 
-      {/* CRYPTO vs BINANCE STOCKS SIDE-BY-SIDE P&L COMPARISON */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {/* CRYPTO vs BINANCE STOCKS — NET CAPITAL PUT IN & TOTAL EARNED */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <button
           type="button"
           onClick={() => {
             setActiveTab('holdings');
             setHoldingFilter('crypto');
           }}
-          className={`text-left atelier-card p-4 sm:p-5 space-y-2 cursor-pointer active:scale-[0.99] transition-all ${
+          className={`text-left atelier-card p-4 sm:p-5 space-y-3 cursor-pointer active:scale-[0.99] transition-all ${
             activeTab === 'holdings' && holdingFilter === 'crypto' ? 'ring-1 ring-[var(--amber)]' : ''
           }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-2 text-xs font-semibold text-foreground">
               <span className="h-2.5 w-2.5 rounded-full bg-[var(--amber)]" />
-              <span>Crypto Assets ({cryptoBreakdown.count})</span>
+              <span>Crypto ({cryptoBreakdown.count})</span>
             </span>
-            <span className="text-[11px] font-medium text-muted-foreground">Filter →</span>
+            <span
+              className="px-2 py-0.5 rounded-full text-[11px] font-semibold num-hero kinova-money"
+              style={{
+                backgroundColor: cryptoBreakdown.totalEarnedUsd >= 0 ? 'var(--surface-spotlight)' : 'rgba(225,29,72,0.12)',
+                color: cryptoBreakdown.totalEarnedUsd >= 0 ? 'var(--volt)' : 'var(--coral)',
+              }}
+            >
+              {cryptoBreakdown.roiPct >= 0 ? '+' : ''}{cryptoBreakdown.roiPct.toFixed(1)}% ROI
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold num-hero text-foreground kinova-money">
-            <AnimatedNumber value={toDisplay(cryptoBreakdown.valueUsd)} prefix={moneyPrefix} animateOnMount />
+
+          <div className="grid grid-cols-2 gap-3 pt-0.5 kinova-money">
+            <div className="min-w-0">
+              <span className="text-[11px] text-muted-foreground block">Net Invested</span>
+              <div className="text-base sm:text-lg font-bold num-hero text-foreground truncate">
+                <AnimatedNumber value={toDisplay(cryptoBreakdown.netCapitalInvestedUsd)} prefix={moneyPrefix} animateOnMount />
+              </div>
+              {cryptoBreakdown.grossBuyTurnoverUsd > cryptoBreakdown.netCapitalInvestedUsd + 1 && (
+                <span className="text-[10px] text-muted-foreground block truncate">
+                  Excl. rolled sells ({moneyPrefix}{Math.round(toDisplay(cryptoBreakdown.grossBuyTurnoverUsd)).toLocaleString()} vol)
+                </span>
+              )}
+            </div>
+            <div className="text-right min-w-0">
+              <span className="text-[11px] text-muted-foreground block">Total Earned</span>
+              <div
+                className="text-base sm:text-lg font-bold num-hero truncate"
+                style={{ color: cryptoBreakdown.totalEarnedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}
+              >
+                <AnimatedNumber value={toDisplay(cryptoBreakdown.totalEarnedUsd)} prefix={moneyPrefix} showPlus animateOnMount />
+              </div>
+              <span className="text-[10px] text-muted-foreground block truncate">
+                Value {moneyPrefix}{toDisplay(cryptoBreakdown.valueUsd).toLocaleString('en-MY', { maximumFractionDigits: 0 })}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs num-hero kinova-money">
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-[var(--hairline)] text-[11px] num-hero kinova-money">
             <span className="text-muted-foreground">
               Unrl{' '}
               <strong style={{ color: cryptoBreakdown.unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>
@@ -799,7 +852,7 @@ export function BinanceDashboard() {
             setActiveTab('holdings');
             setHoldingFilter('stocks');
           }}
-          className={`text-left atelier-card p-4 sm:p-5 space-y-2 cursor-pointer active:scale-[0.99] transition-all ${
+          className={`text-left atelier-card p-4 sm:p-5 space-y-3 cursor-pointer active:scale-[0.99] transition-all ${
             activeTab === 'holdings' && holdingFilter === 'stocks' ? 'ring-1 ring-[var(--volt)]' : ''
           }`}
         >
@@ -808,12 +861,44 @@ export function BinanceDashboard() {
               <span className="h-2.5 w-2.5 rounded-full bg-[var(--volt)]" />
               <span>Binance Stocks ({binanceStockBreakdown.count})</span>
             </span>
-            <span className="text-[11px] font-medium text-muted-foreground">Filter →</span>
+            <span
+              className="px-2 py-0.5 rounded-full text-[11px] font-semibold num-hero kinova-money"
+              style={{
+                backgroundColor: binanceStockBreakdown.totalEarnedUsd >= 0 ? 'var(--surface-spotlight)' : 'rgba(225,29,72,0.12)',
+                color: binanceStockBreakdown.totalEarnedUsd >= 0 ? 'var(--volt)' : 'var(--coral)',
+              }}
+            >
+              {binanceStockBreakdown.roiPct >= 0 ? '+' : ''}{binanceStockBreakdown.roiPct.toFixed(1)}% ROI
+            </span>
           </div>
-          <div className="text-xl sm:text-2xl font-bold num-hero text-foreground kinova-money">
-            <AnimatedNumber value={toDisplay(binanceStockBreakdown.valueUsd)} prefix={moneyPrefix} animateOnMount />
+
+          <div className="grid grid-cols-2 gap-3 pt-0.5 kinova-money">
+            <div className="min-w-0">
+              <span className="text-[11px] text-muted-foreground block">Net Invested</span>
+              <div className="text-base sm:text-lg font-bold num-hero text-foreground truncate">
+                <AnimatedNumber value={toDisplay(binanceStockBreakdown.netCapitalInvestedUsd)} prefix={moneyPrefix} animateOnMount />
+              </div>
+              {binanceStockBreakdown.grossBuyTurnoverUsd > binanceStockBreakdown.netCapitalInvestedUsd + 1 && (
+                <span className="text-[10px] text-muted-foreground block truncate">
+                  Excl. rolled sells ({moneyPrefix}{Math.round(toDisplay(binanceStockBreakdown.grossBuyTurnoverUsd)).toLocaleString()} vol)
+                </span>
+              )}
+            </div>
+            <div className="text-right min-w-0">
+              <span className="text-[11px] text-muted-foreground block">Total Earned</span>
+              <div
+                className="text-base sm:text-lg font-bold num-hero truncate"
+                style={{ color: binanceStockBreakdown.totalEarnedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}
+              >
+                <AnimatedNumber value={toDisplay(binanceStockBreakdown.totalEarnedUsd)} prefix={moneyPrefix} showPlus animateOnMount />
+              </div>
+              <span className="text-[10px] text-muted-foreground block truncate">
+                Value {moneyPrefix}{toDisplay(binanceStockBreakdown.valueUsd).toLocaleString('en-MY', { maximumFractionDigits: 0 })}
+              </span>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs num-hero kinova-money">
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 border-t border-[var(--hairline)] text-[11px] num-hero kinova-money">
             <span className="text-muted-foreground">
               Unrl{' '}
               <strong style={{ color: binanceStockBreakdown.unrealizedUsd >= 0 ? 'var(--volt)' : 'var(--coral)' }}>

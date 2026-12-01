@@ -137,25 +137,31 @@ export function MobileDock({ onQuickAdd }: { onQuickAdd?: (type?: 'expense' | 'i
             );
           })}
 
-          <button
-            type="button"
-            onPointerDown={handlePlusPointerDown}
-            onPointerUp={handlePlusPointerUp}
-            onPointerCancel={handlePlusPointerUp}
-            onPointerLeave={handlePlusPointerUp}
-            onClick={handlePlusClick}
-            aria-label="Quick actions (hold to quick record)"
-            aria-expanded={sheetOpen}
-            style={{ boxShadow: '0 8px 24px -6px var(--volt)' }}
-            className="mx-1 h-12 w-12 rounded-full bg-[var(--volt)] text-[var(--volt-fg)] flex items-center justify-center shrink-0 active:scale-90 transition-transform cursor-pointer ring-4 ring-[var(--background)]"
-          >
-            <motion.div
-              animate={{ rotate: sheetOpen ? 45 : 0 }}
-              transition={{ type: 'spring', stiffness: 440, damping: 28 }}
+          <div className="mx-1 relative flex items-center justify-center shrink-0">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-full bg-[var(--volt)] opacity-35 animate-kinetic-beacon"
+            />
+            <button
+              type="button"
+              onPointerDown={handlePlusPointerDown}
+              onPointerUp={handlePlusPointerUp}
+              onPointerCancel={handlePlusPointerUp}
+              onPointerLeave={handlePlusPointerUp}
+              onClick={handlePlusClick}
+              aria-label="Quick actions (hold to quick record)"
+              aria-expanded={sheetOpen}
+              style={{ boxShadow: '0 8px 28px -4px var(--volt), inset 0 1px 0 rgba(255,255,255,0.35)' }}
+              className="relative h-12 w-12 rounded-full bg-[var(--volt)] text-[var(--volt-fg)] flex items-center justify-center shrink-0 active:scale-90 transition-transform cursor-pointer ring-4 ring-[var(--background)]"
             >
-              <Plus className="h-6 w-6 stroke-[2.5]" />
-            </motion.div>
-          </button>
+              <motion.div
+                animate={{ rotate: sheetOpen ? 45 : 0 }}
+                transition={{ type: 'spring', stiffness: 440, damping: 28 }}
+              >
+                <Plus className="h-6 w-6 stroke-[2.5]" />
+              </motion.div>
+            </button>
+          </div>
 
           {[
             { href: '/budget', label: 'Budget', icon: Sliders },
