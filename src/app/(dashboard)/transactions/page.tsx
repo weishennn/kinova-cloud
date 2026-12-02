@@ -39,6 +39,7 @@ interface DayGroup {
   isToday: boolean;
   totalExpense: number;
   totalIncome: number;
+  totalInvested: number;
   transactions: Transaction[];
 }
 
@@ -139,11 +140,13 @@ export default function TransactionsPage() {
       const txs = map.get(dateKey)!;
       let totalExpense = 0;
       let totalIncome = 0;
+      let totalInvested = 0;
 
       txs.forEach((t) => {
         const baseAmount = getAmountInBaseCurrency(t.amount, t.currency, t.baseAmount);
         if (t.type === 'expense') totalExpense += baseAmount;
         if (t.type === 'income') totalIncome += baseAmount;
+        if (t.type === 'investment') totalInvested += baseAmount;
       });
 
       const isToday = dateKey === todayStr;
@@ -169,6 +172,7 @@ export default function TransactionsPage() {
         isToday,
         totalExpense,
         totalIncome,
+        totalInvested,
         transactions: txs,
       });
     });
@@ -495,7 +499,7 @@ export default function TransactionsPage() {
                     transition={{ type: 'spring', stiffness: 500, damping: 36 }}
                   />
                 )}
-                <span className="relative z-10">{t === 'tax' ? '🇲🇾 Tax' : t}</span>
+                <span className="relative z-10">{t === 'tax' ? 'LHDN Tax' : t}</span>
               </button>
             );
           })}
@@ -573,7 +577,12 @@ export default function TransactionsPage() {
                     {group.totalIncome > 0 && (
                       <span style={{ color: 'var(--volt)' }}>+RM{'\u00A0'}{group.totalIncome.toFixed(0)}</span>
                     )}
-                    <span className="text-[var(--coral)]">−RM{'\u00A0'}{group.totalExpense.toFixed(0)}</span>
+                    {group.totalInvested > 0 && (
+                      <span className="text-[var(--amber)]">Invest RM{'\u00A0'}{group.totalInvested.toFixed(0)}</span>
+                    )}
+                    {(group.totalExpense > 0 || (group.totalIncome === 0 && group.totalInvested === 0)) && (
+                      <span className="text-[var(--coral)]">−RM{'\u00A0'}{group.totalExpense.toFixed(0)}</span>
+                    )}
                   </div>
                 </div>
 

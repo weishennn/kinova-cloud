@@ -6,15 +6,18 @@ interface RatesResponse {
   ratesToMYR: Record<string, number>; // 1 [CURRENCY] = X MYR
   ratesFromMYR: Record<string, number>; // 1 MYR = X [CURRENCY]
   timestamp: number;
+  isLive?: boolean;
+  liveCount?: number;
+  fallbackCount?: number;
 }
 
-// Fallback rates to MYR in case of network issues
+// Fallback rates to MYR in case of network issues (aligned with src/lib/currency.ts)
 const DEFAULT_RATES_TO_MYR: Record<string, number> = {
   MYR: 1.0,
-  USD: 4.20,
-  SGD: 3.25,
+  USD: 4.10,
+  SGD: 3.20,
   CNY: 0.60,
-  HKD: 0.54,
+  HKD: 0.53,
   EUR: 4.60,
   GBP: 5.45,
   JPY: 0.028,
@@ -41,7 +44,7 @@ const PAIRS: Array<{ code: string; symbol: string }> = [
   { code: 'IDR', symbol: 'IDRMYR=X' },
 ];
 
-async function fetchPairRate(pair: { code: string; symbol: string }): Promise<{ code: string; rate: number }> {
+async function fetchPairRate(pair: { code: string; symbol: string }): Promise<{ code: string; rate: number; isLive: boolean }> {
   try {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(pair.symbol)}?interval=1d&range=1d`;
     const res = await fetch(url, {
@@ -56,12 +59,12 @@ async function fetchPairRate(pair: { code: string; symbol: string }): Promise<{ 
     const data = await res.json();
     const price = Number(data?.chart?.result?.[0]?.meta?.regularMarketPrice);
     if (!isNaN(price) && price > 0) {
-      return { code: pair.code, rate: price };
+      return { code: pair.code, rate: price, isLive: true };
     }
   } catch (err) {
     console.warn(`Failed to fetch rate for ${pair.symbol}:`, err);
   }
-  return { code: pair.code, rate: DEFAULT_RATES_TO_MYR[pair.code] || 1.0 };
+  return { code: pair.code, rate: DEFAULT_RATES_TO_MYR[pair.code] || 1.0, isLive: false };
 }
 
 export async function GET() {
@@ -74,22 +77,33 @@ export async function GET() {
     const results = await Promise.all(PAIRS.map(fetchPairRate));
     const ratesToMYR: Record<string, number> = { MYR: 1.0 };
     const ratesFromMYR: Record<string, number> = { MYR: 1.0 };
+    let liveCount = 0;
 
-    results.forEach(({ code, rate }) => {
+    results.forEach(({ code, rate, isLive }) => {
       ratesToMYR[code] = rate;
       ratesFromMYR[code] = rate > 0 ? 1 / rate : 1.0;
+      if (isLive) liveCount += 1;
     });
 
-    cachedRates = {
+    const fallbackCount = results.length - liveCount;
+    const responsePayload: RatesResponse = {
       success: true,
       base: 'MYR',
       ratesToMYR,
       ratesFromMYR,
       timestamp: now,
+      isLive: liveCount > 0,
+      liveCount,
+      fallbackCount,
     };
-    lastFetchTime = now;
 
-    return NextResponse.json(cachedRates);
+    // Only cache when at least one live quote succeeded so temporary outages retry cleanly
+    if (liveCount > 0) {
+      cachedRates = responsePayload;
+      lastFetchTime = now;
+    }
+
+    return NextResponse.json(responsePayload);
   } catch (err) {
     console.error('Error fetching live FX rates:', err);
     // Return default fallback
@@ -105,6 +119,9 @@ export async function GET() {
       ratesToMYR: fallbackRatesToMYR,
       ratesFromMYR: fallbackRatesFromMYR,
       timestamp: now,
+      isLive: false,
+      liveCount: 0,
+      fallbackCount: PAIRS.length,
     });
   }
 }

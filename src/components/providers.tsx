@@ -106,7 +106,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
       <ThemeSurfaceSync />
-      <Toaster position="top-right" richColors />
+      <Toaster position="bottom-left" richColors offset={20} mobileOffset={{ bottom: 88 }} />
       <QueryClientProvider client={queryClient}>
         <CrossTabSyncListener />
         <AuthProvider>{children}</AuthProvider>

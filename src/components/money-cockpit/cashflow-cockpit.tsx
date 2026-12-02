@@ -121,6 +121,7 @@ export function CashflowCockpit() {
   } | null>(null);
   const [homeTab, setHomeTab] = useState<'recent' | 'calendar' | 'intelligence'>('recent');
   const [userBudgetCap, setUserBudgetCap] = useState<number | undefined>(undefined);
+  const [settingsTick, setSettingsTick] = useState(0);
   const [currentAlertIndex, setCurrentAlertIndex] = useState(0);
 
   useEffect(() => {
@@ -133,6 +134,7 @@ export function CashflowCockpit() {
           setUserBudgetCap(undefined);
         }
       } catch {}
+      setSettingsTick((t) => t + 1);
     };
     loadBudget();
     window.addEventListener(SETTINGS_UPDATED_EVENT, loadBudget);
@@ -256,6 +258,7 @@ export function CashflowCockpit() {
   }, [userBudgetCap, selectedMonth, fullLedgerTransactions]);
 
   const unpaidCommittedReserve = useMemo(() => {
+    void settingsTick;
     if (selectedMonth === 'all' || selectedMonth.startsWith('year-')) return 0;
     try {
       const daysInfo = getMonthDaysInfo(selectedMonth);
@@ -265,7 +268,7 @@ export function CashflowCockpit() {
     } catch {
       return 0;
     }
-  }, [fullLedgerTransactions, selectedMonth]);
+  }, [fullLedgerTransactions, selectedMonth, settingsTick]);
 
   const dailySafeInfo = useMemo(
     () =>
@@ -818,7 +821,7 @@ export function CashflowCockpit() {
             transition={{ duration: 0.18 }}
             className="px-4 sm:px-0 py-6"
           >
-            <ClaimsCalendar transactions={transactions} />
+            <ClaimsCalendar transactions={fullLedgerTransactions} />
           </motion.div>
         ) : homeTab === 'intelligence' ? (
           <motion.div

@@ -277,7 +277,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         // Check if user explicitly opted into Local Storage Only mode
         if (localStorage.getItem('cashflow_local_mode_chosen') === 'true') {
-          if (prevScope !== 'local_only') {
+          const isIsolatedTestMode = localStorage.getItem('cashflow_test_mode') === 'true';
+          if (isIsolatedTestMode) {
+            localStorage.setItem('cashflow_active_account_scope', 'local_only');
+          } else if (prevScope !== 'local_only') {
             const summary = getPendingQueueSummary();
             if (summary.total > 0) {
               const ownerScope = getPendingQueueOwnerScope(

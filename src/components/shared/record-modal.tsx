@@ -142,6 +142,7 @@ function dataUrlToFile(dataUrl: string, fileName: string, mimeType: string): Fil
 
 export function RecordPaymentModal() {
   const { isQuickAddOpen, setQuickAddOpen, editTransaction, setEditTransaction, aiPrefill, setAiPrefill, selectedMonth, setSelectedMonth } = useAppStore();
+  const isEditingExistingTx = Boolean(editTransaction && (editTransaction.Id || editTransaction.id));
   const queryClient = useQueryClient();
 
   const [type, setType] = useState<'Expense' | 'Income' | 'Investment'>('Expense');
@@ -230,8 +231,7 @@ export function RecordPaymentModal() {
   const fdMaturityDate = useMemo(() => {
     if (!date || !fdTenureMonths) return '';
     try {
-      const d = parseLocalDate(date);
-      d.setMonth(d.getMonth() + Number(fdTenureMonths));
+      const d = shiftMonthSafe(parseLocalDate(date), Number(fdTenureMonths));
       return getLocalDateString(d);
     } catch {
       return '';
@@ -539,9 +539,12 @@ export function RecordPaymentModal() {
   useEffect(() => {
     if (!editTransaction) return;
     const rawType = String(editTransaction.Type || editTransaction.type || 'Expense').toLowerCase();
-    setType(rawType === 'income' ? 'Income' : rawType === 'investment' ? 'Investment' : 'Expense');
+    const nextType: 'Expense' | 'Income' | 'Investment' =
+      rawType === 'income' ? 'Income' : rawType === 'investment' ? 'Investment' : 'Expense';
+    setType(nextType);
     setAmount(String(editTransaction.Amount || editTransaction.amount || ''));
-    const currentCat = String(editTransaction.Category || editTransaction.category || 'Other');
+    const fallbackCategory = CATEGORIES[nextType][0].name;
+    const currentCat = String(editTransaction.Category || editTransaction.category || fallbackCategory);
     setCategory(currentCat);
     setInitialCategory(currentCat);
     setRememberMerchantRule(false);
@@ -1303,7 +1306,7 @@ export function RecordPaymentModal() {
     const finalSubCategory = taxTagged.subCategory;
 
     // Duplicate check for new transactions
-    if (!editTransaction && !shortcutDuplicateConfirmed) {
+    if (!isEditingExistingTx && !shortcutDuplicateConfirmed) {
       const suspectedDupes = findSuspectedDuplicates(
         {
           date: targetDate,
@@ -1509,7 +1512,7 @@ export function RecordPaymentModal() {
 
     // Optimistic UI + local SWR cache update so transaction appears instantly (<10ms)
     const isNewInstallmentPlan = Boolean(
-      type === 'Expense' && isInstallment && installmentPlan && installmentPlan.schedule.length > 0 && !editTransaction
+      type === 'Expense' && isInstallment && installmentPlan && installmentPlan.schedule.length > 0 && !isEditingExistingTx
     );
     const installmentPlanId = isNewInstallmentPlan ? `plan_${Date.now()}` : '';
     const tempId = isNewInstallmentPlan
@@ -1701,13 +1704,16 @@ export function RecordPaymentModal() {
   return createPortal(
     <AnimatePresence>
       {isQuickAddOpen && (
-        <div className="cockpit-record-modal-overlay fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div
+          key="record-modal-overlay"
+          className="cockpit-record-modal-overlay fixed inset-0 z-[200] flex items-center justify-center p-4"
+        >
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.12 }}
             onClick={() => !isSubmitting && closeModal()}
             className="fixed inset-0 bg-black/75"
           />
@@ -1722,12 +1728,12 @@ export function RecordPaymentModal() {
             initial={{ opacity: 0, scale: 0.96, y: 14 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 14 }}
-            transition={{ type: "spring" as const, damping: 28, stiffness: 350 }}
+            transition={{ duration: 0.14 }}
             className="cockpit-record-modal-frame relative w-full max-w-lg max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] custom-scrollbar rounded-3xl border border-slate-200 dark:border-white/[0.12] bg-white dark:bg-[#090d16] p-4 sm:p-6 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.85),0_0_40px_rgba(99,102,241,0.12)] z-10"
           >
             {/* Header */}
             <CockpitModalHeader
-              title={editTransaction ? 'Edit transaction' : 'Record a transaction'}
+              title={isEditingExistingTx ? 'Edit transaction' : 'Record a transaction'}
               titleId="record-modal-title"
               description="Add the details for this entry."
               descriptionId="record-modal-description"
@@ -2726,7 +2732,7 @@ export function RecordPaymentModal() {
 
             {showTripCurrency && (
               <div className="space-y-2">
-                <label htmlFor="record-currency" className="text-xs font-medium text-slate-600 dark:text-zinc-400 uppercase tracking-wider">{editTransaction ? 'Currency' : 'Trip currency'}</label>
+                <label htmlFor="record-currency" className="text-xs font-medium text-slate-600 dark:text-zinc-400 uppercase tracking-wider">{isEditingExistingTx ? 'Currency' : 'Trip currency'}</label>
                 <select id="record-currency" value={transactionCurrency} onChange={(e) => setTransactionCurrency(e.target.value)} className="min-h-[44px] w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/60 py-2.5 px-3 text-sm text-slate-950 dark:text-white outline-none focus:border-emerald-500">
                   {COMMON_CURRENCIES.map((item) => <option key={item.code} value={item.code}>{item.code} - {item.name}</option>)}
                 </select>
@@ -3216,7 +3222,7 @@ export function RecordPaymentModal() {
                      className="flex-1 min-w-0 cursor-pointer"
                     onClick={() => setShowReceiptModal(true)}
                   >
-                    <p className="text-sm font-medium text-slate-950 dark:text-white truncate">{receiptFile?.name || (editTransaction ? 'Attached Receipt' : 'Photo Receipt')}</p>
+                    <p className="text-sm font-medium text-slate-950 dark:text-white truncate">{receiptFile?.name || (isEditingExistingTx ? 'Attached Receipt' : 'Photo Receipt')}</p>
                      <p className="text-xs text-slate-500 dark:text-zinc-400">{receiptPreview.startsWith('http') ? 'Saved in Google Drive' : 'Optimized & ready to save (Click to view full size)'}</p>
                    </div>
                    {receiptFile && receiptFile.type.startsWith('image/') && !receiptPreview.startsWith('http') && (
@@ -3264,7 +3270,7 @@ export function RecordPaymentModal() {
               ) : (
                 <>
                   <Check className="h-5 w-5 stroke-[2.5]" />
-                  <span>{editTransaction ? 'Save Changes' : 'Record Transaction'}</span>
+                  <span>{isEditingExistingTx ? 'Save Changes' : 'Record Transaction'}</span>
                 </>
               )}
             </motion.button>

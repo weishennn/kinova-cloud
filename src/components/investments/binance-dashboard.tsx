@@ -247,7 +247,15 @@ export function BinanceDashboard() {
           // ignore bad cache
         }
       }
-      if (active) await fetchPortfolio(false);
+      const isGoogleAuthed =
+        typeof window !== 'undefined' &&
+        localStorage.getItem('cashflow_google_authenticated') === 'true' &&
+        localStorage.getItem('cashflow_test_mode') !== 'true';
+      if (active && isGoogleAuthed) {
+        await fetchPortfolio(false);
+      } else if (active) {
+        setIsLoading(false);
+      }
     };
     void init();
     return () => {

@@ -18,6 +18,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { deleteUnifiedRow, updateUnifiedRow } from '@/hooks/useSheets';
 import { toast } from 'sonner';
 import { getLocalDateString, getRelativeDateString } from '@/lib/date-helper';
+import { getAmountInBaseCurrency } from '@/lib/currency';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { CockpitModalHeader } from '@/components/money-cockpit/cockpit-modal';
 
@@ -122,7 +123,10 @@ export function DateRangeDownloadModal({
   }, [matchingInvoices, deselectedIds]);
 
   const totalSelectedAmount = useMemo(() => {
-    return selectedInvoices.reduce((sum, inv) => sum + (inv.amount || 0), 0);
+    return selectedInvoices.reduce(
+      (sum, inv) => sum + getAmountInBaseCurrency(inv.amount || 0, inv.currency),
+      0
+    );
   }, [selectedInvoices]);
 
   const allSelected = matchingInvoices.length > 0 && deselectedIds.size === 0;
@@ -201,7 +205,7 @@ export function DateRangeDownloadModal({
       const downloadPayload = selectedInvoices.map((inv) => ({
         id: inv.id,
         url: inv.url,
-        filename: formatClaimFileName(inv.date, inv.title, inv.amount, inv.vendor),
+        filename: formatClaimFileName(inv.date, inv.vendor || 'Claim', inv.amount, inv.title),
       }));
 
       const rangeSuffix =
@@ -435,7 +439,7 @@ export function DateRangeDownloadModal({
                     type="date"
                     value={dateFrom}
                     onChange={(e) => handleDateFromChange(e.target.value)}
-                    className="w-full min-w-0 max-w-full block appearance-none [-webkit-appearance:none] rounded-xl border border-slate-300 dark:border-zinc-700 bg-white/90 dark:bg-zinc-950/60 px-3 py-2 text-xs text-slate-950 dark:text-white outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 transition-all font-mono [color-scheme:dark] box-border"
+                    className="w-full min-w-0 max-w-full block appearance-none [-webkit-appearance:none] rounded-xl border border-slate-300 dark:border-zinc-700 bg-white/90 dark:bg-zinc-950/60 px-3 py-2 text-xs text-slate-950 dark:text-white outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 transition-all font-mono [color-scheme:light] dark:[color-scheme:dark] box-border"
                   />
                 </div>
 
@@ -447,7 +451,7 @@ export function DateRangeDownloadModal({
                     type="date"
                     value={dateTo}
                     onChange={(e) => handleDateToChange(e.target.value)}
-                    className="w-full min-w-0 max-w-full block appearance-none [-webkit-appearance:none] rounded-xl border border-slate-300 dark:border-zinc-700 bg-white/90 dark:bg-zinc-950/60 px-3 py-2 text-xs text-slate-950 dark:text-white outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 transition-all font-mono [color-scheme:dark] box-border"
+                    className="w-full min-w-0 max-w-full block appearance-none [-webkit-appearance:none] rounded-xl border border-slate-300 dark:border-zinc-700 bg-white/90 dark:bg-zinc-950/60 px-3 py-2 text-xs text-slate-950 dark:text-white outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/50 transition-all font-mono [color-scheme:light] dark:[color-scheme:dark] box-border"
                   />
                 </div>
               </div>

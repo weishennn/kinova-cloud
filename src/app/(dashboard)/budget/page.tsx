@@ -258,21 +258,22 @@ export default function BudgetPage() {
     return null;
   }, [budgetCategoryRows, fullLedgerTransactions, categoryCaps, selectedMonth, lockedCategories, maxLivingBudget]);
 
-  useEffect(() => {
-    if (!inspectedCategory) return;
-    const row = budgetCategoryRows.find((r) => r.category === inspectedCategory);
+  const openInspectCategory = (category: string) => {
+    const row = budgetCategoryRows.find((r) => r.category === category);
     if (row) setCapDraft(String(Math.round(row.cap)));
-  }, [inspectedCategory]);
+    setInspectedCategory(category);
+  };
 
-  useEffect(() => {
-    if (isAutoTuneOpen && intelligentPlan?.suggestions) {
+  const openAutoTune = () => {
+    if (intelligentPlan?.suggestions) {
       const draft: Record<string, number> = {};
       intelligentPlan.suggestions.forEach((s) => {
         draft[s.category] = s.suggestedCap;
       });
       setCustomCapsDraft(draft);
     }
-  }, [isAutoTuneOpen, intelligentPlan]);
+    setIsAutoTuneOpen(true);
+  };
 
   const handleSaveBudget = (e: React.FormEvent) => {
     e.preventDefault();
@@ -542,7 +543,7 @@ export default function BudgetPage() {
           {/* Card 1: Food Daily Pace */}
           <button
             type="button"
-            onClick={() => setInspectedCategory('Food & Dining')}
+            onClick={() => openInspectCategory('Food & Dining')}
             className="snap-start shrink-0 w-[80vw] sm:w-[290px] text-left atelier-card p-5 space-y-3 active:scale-[0.98] transition-transform cursor-pointer"
           >
             <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
@@ -713,7 +714,7 @@ export default function BudgetPage() {
         {section === 'envelopes' && (
           <button
             type="button"
-            onClick={() => setIsAutoTuneOpen(true)}
+            onClick={openAutoTune}
             className="inline-flex items-center gap-1.5 shrink-0 rounded-full border border-[var(--hairline)] bg-[var(--surface-elevated)] px-3 py-1.5 text-xs font-semibold text-foreground active:scale-95 transition-transform cursor-pointer"
           >
             <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--volt)' }} />
@@ -744,7 +745,7 @@ export default function BudgetPage() {
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.22, delay: Math.min(idx * 0.025, 0.2) }}
-                  onClick={() => setInspectedCategory(row.category)}
+                  onClick={() => openInspectCategory(row.category)}
                   className="w-full text-left px-4 sm:px-1 py-4 flex items-center justify-between gap-4 active:scale-[0.99] active:bg-foreground/[0.03] transition-all cursor-pointer touch-manipulation"
                 >
                   <div className="min-w-0 flex-1 space-y-2">

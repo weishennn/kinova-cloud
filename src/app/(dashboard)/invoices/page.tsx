@@ -591,7 +591,7 @@ export default function InvoicesPage() {
               )}
               <span className="relative z-10">
                 {tab === 'tax'
-                  ? '🇲🇾 LHDN Tax Relief'
+                  ? 'LHDN Tax Relief'
                   : tab === 'calendar'
                   ? 'Claims Calendar'
                   : `Receipts Vault (${allInvoices.length})`}
@@ -903,7 +903,7 @@ export default function InvoicesPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="text-xs sm:text-sm font-extrabold text-slate-950 dark:text-white uppercase tracking-wider flex items-center gap-2">
-                      <span>🇲🇾 LHDN e-Filing Tax &amp; PCB Refund Estimator (Form BE — YA {selectedTaxYear})</span>
+                      <span>LHDN e-Filing Tax &amp; PCB Refund Estimator (Form BE — YA {selectedTaxYear})</span>
                     </h3>
                     <p className="text-[11px] text-slate-600 dark:text-zinc-400 mt-0.5">
                       Estimates your Form BE settlement using Annual Income, RM{'\u00A0'}9,000 Self Relief, Tracked &amp; Custom Reliefs, Rebates (RM{'\u00A0'}400 / Zakat / Spouse), and PCB Paid
@@ -1751,7 +1751,7 @@ export default function InvoicesPage() {
               {/* Search bar, Tax Filter Pill & Range Download Action */}
               <div className="flex flex-wrap items-center gap-3">
                 <div className="relative flex-1 min-w-[220px] group">
-                  <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400 group-focus-within:text-emerald-800 dark:group-focus-within:text-emerald-400 transition-colors" />
+                  <Search className="z-10 pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500 dark:text-zinc-400 group-focus-within:text-emerald-800 dark:group-focus-within:text-emerald-400 transition-colors" />
                   <input
                     type="text"
                     placeholder="Search invoices by vendor, date (e.g. 2026-09), or title..."
@@ -1783,7 +1783,7 @@ export default function InvoicesPage() {
                         : 'text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white'
                     }`}
                   >
-                    🇲🇾 Tax Relief Only
+                    Tax Relief Only
                   </button>
                 </div>
 
@@ -1860,29 +1860,28 @@ export default function InvoicesPage() {
                         {/* Thumbnail / Preview Area */}
                         <div 
                           onClick={() => setSelectedPreview({ url: inv.url, title: inv.title, filename: claimFileName })}
-                          className="aspect-[4/3] w-full bg-white/90 dark:bg-zinc-950/80 flex items-center justify-center relative cursor-pointer overflow-hidden"
+                          className="aspect-[4/3] w-full bg-slate-100 dark:bg-zinc-950/80 flex items-center justify-center relative cursor-pointer overflow-hidden"
                         >
-                          {inv.url.startsWith('data:image') || inv.url.includes('google.com') || inv.url.match(/\.(jpeg|jpg|gif|png|webp)$/i) ? (
+                          <FileText className="h-10 w-10 text-slate-400 dark:text-zinc-500 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors" />
+                          {(inv.url.startsWith('data:image') || inv.url.includes('google.com') || inv.url.match(/\.(jpeg|jpg|gif|png|webp)$/i)) && (
                             <img
                               src={getReceiptThumbnailUrl(inv.url, 600)}
                               alt={inv.title}
-                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
+                              className="absolute inset-0 w-full h-full object-cover z-[1] group-hover:scale-110 transition-transform duration-500 ease-out"
                               onError={(e) => {
                                 (e.target as HTMLElement).style.display = 'none';
                               }}
                             />
-                          ) : (
-                            <FileText className="h-10 w-10 text-slate-600 dark:text-zinc-300 group-hover:text-emerald-800 dark:group-hover:text-emerald-400 group-hover:scale-110 transition-all duration-500 ease-out" />
                           )}
                           {invTaxCat && (
-                            <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold shadow-md backdrop-blur-sm">
-                              🇲🇾 {invTaxCat.shortName}
+                            <span className="absolute top-2 left-2 z-10 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0D6E52] dark:bg-emerald-950/90 border border-emerald-500/40 text-white dark:text-emerald-300 text-[10px] font-bold shadow-md backdrop-blur-sm">
+                              Tax · {invTaxCat.shortName}
                             </span>
                           )}
                           
-                          <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-300 backdrop-blur-[2px]">
+                          <div className="absolute inset-0 z-[5] bg-black/50 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-300 backdrop-blur-[2px]">
                             <motion.div whileTap={{ scale: 0.9 }}>
-                              <Eye className="h-7 w-7 text-slate-950 dark:text-white drop-shadow-md" />
+                              <Eye className="h-7 w-7 text-white drop-shadow-md" />
                             </motion.div>
                           </div>
                         </div>
@@ -1897,7 +1896,7 @@ export default function InvoicesPage() {
                           </div>
 
                           <div className="mt-3 pt-2.5 border-t border-slate-200 dark:border-zinc-800/60 flex items-center justify-between relative z-10">
-                            <span className="text-xs font-bold bg-gradient-to-r from-emerald-400 to-emerald-300 bg-clip-text text-transparent">
+                            <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 font-mono">
                               {inv.amount > 0 ? `RM ${inv.amount.toFixed(2)}` : 'Attached'}
                             </span>
                             

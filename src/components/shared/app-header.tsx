@@ -189,6 +189,7 @@ export function AppHeader() {
         <div className="flex items-center gap-1.5 shrink-0" aria-live="polite">
           <button
             type="button"
+            aria-label={isInvestmentRoute ? 'Record investment trade' : 'Record payment'}
             onClick={() => {
               if (isInvestmentRoute) {
                 requestInvestmentTrade('BUY');

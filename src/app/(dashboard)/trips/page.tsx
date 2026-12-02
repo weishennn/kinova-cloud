@@ -875,8 +875,8 @@ export default function TripsPage() {
             'linear-gradient(120deg, color-mix(in srgb, var(--volt) 10%, transparent), color-mix(in srgb, var(--volt-2) 7%, transparent)), var(--surface-elevated)',
         }}
       >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
             <div
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border"
               style={{
@@ -912,8 +912,8 @@ export default function TripsPage() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <form onSubmit={handleQuickCodeConnect} className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 min-w-0">
+            <form onSubmit={handleQuickCodeConnect} className="flex items-center gap-2 flex-1 sm:flex-initial min-w-0">
               <input
                 type="text"
                 value={quickInviteCode}
@@ -927,12 +927,12 @@ export default function TripsPage() {
                 }
                 maxLength={8}
                 placeholder="e.g. A1B2C3D4"
-                className="h-10 w-full sm:w-44 rounded-xl border border-[var(--hairline)] bg-white/90 dark:bg-zinc-950/80 px-3 text-xs font-mono uppercase tracking-widest text-foreground outline-none focus:border-[var(--volt)]"
+                className="h-10 min-w-0 flex-1 sm:w-40 rounded-xl border border-[var(--hairline)] bg-white/90 dark:bg-zinc-950/80 px-3 text-xs font-mono uppercase tracking-widest text-foreground outline-none focus:border-[var(--volt)]"
               />
               <button
                 type="submit"
                 disabled={isSyncingAll || quickInviteCode.trim().length !== 8}
-                className="monolith-btn-primary !min-h-10 !h-10 !rounded-xl !px-3.5 text-xs shrink-0"
+                className="monolith-btn-primary !min-h-10 !h-10 !rounded-xl !px-3.5 text-xs shrink-0 disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 Link / Import
               </button>

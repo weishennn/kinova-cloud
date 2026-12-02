@@ -1,12 +1,6 @@
 import { getAmountInBaseCurrency } from './currency.ts';
+import { getLocalDateString, parseLocalDate } from './date-helper.ts';
 import { extractCleanItemKeyword } from './receipt-items.ts';
-
-function getLocalDateString(d: Date = new Date()): string {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 export interface SpendingTransaction {
   id: string;
@@ -128,7 +122,7 @@ export function isSpendingAnalyticsQuery(query: string): boolean {
 }
 
 export function resolveTimeframe(query: string, referenceDateStr?: string): SpendingTimeframe {
-  const refDate = referenceDateStr ? new Date(referenceDateStr) : new Date();
+  const refDate = referenceDateStr ? parseLocalDate(referenceDateStr) : new Date();
   const year = refDate.getFullYear();
   const month = refDate.getMonth(); // 0-indexed
 

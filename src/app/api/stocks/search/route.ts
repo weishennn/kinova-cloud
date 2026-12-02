@@ -39,15 +39,16 @@ export async function GET(request: Request) {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
         'Accept': 'application/json',
       },
+      signal: AbortSignal.timeout(8000),
       next: { revalidate: 60 },
     });
 
     if (response.ok) {
       const data = await response.json();
-      const quotes = Array.isArray(data.quotes) ? data.quotes : [];
+      const quotes: Array<Record<string, unknown>> = Array.isArray(data.quotes) ? data.quotes : [];
       const results: StockSearchResult[] = quotes
-        .filter((q: any) => q && q.symbol)
-        .map((q: any) => ({
+        .filter((q) => q && Boolean(q.symbol))
+        .map((q) => ({
           symbol: String(q.symbol).toUpperCase(),
           name: String(q.shortname || q.longname || q.symbol),
           exchange: String(q.exchDisp || q.exchange || ''),

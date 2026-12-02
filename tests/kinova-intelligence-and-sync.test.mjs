@@ -51,9 +51,9 @@ test('Spending analytics filters specific merchant accurately and ignores tx_sam
 });
 
 test('Copilot deterministic facts build fuel price ladder even with petrol category words and surface largest expense', () => {
-  const now = new Date();
-  const yr = now.getFullYear();
-  const ym = `${yr}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const yr = new Date().getFullYear();
+  const ym = `${yr}-06`;
+  const refDate = `${yr}-06-15`;
   const txs = [
     {
       id: 'tx_sample',
@@ -95,12 +95,12 @@ test('Copilot deterministic facts build fuel price ladder even with petrol categ
     },
   ];
 
-  const fuelFacts = computeCopilotFacts('今年我在哪里打汽油最便宜？', txs);
+  const fuelFacts = computeCopilotFacts('今年我在哪里打汽油最便宜？', txs, refDate);
   assert.ok(Array.isArray(fuelFacts.priceLadder) && fuelFacts.priceLadder.length >= 2);
   assert.equal(fuelFacts.priceLadder[0].isLowest, true);
   assert.ok(fuelFacts.priceLadder[0].unitPrice <= fuelFacts.priceLadder[1].unitPrice);
 
-  const bigFacts = computeCopilotFacts('最近有什么大额开支？', txs);
+  const bigFacts = computeCopilotFacts('最近有什么大额开支？', txs, refDate);
   assert.equal(bigFacts.largestExpense?.description, 'Sony WH-1000XM5');
   assert.equal(bigFacts.largestExpense?.amount, 1299);
 });

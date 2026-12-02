@@ -54,21 +54,22 @@ async function fetchSingleQuote(symbol: string): Promise<StockQuote | null> {
 
   // 2. High-reliability fallback: Google Apps Script Portfolio tab (powered by Google's native GOOGLEFINANCE)
   try {
-    const appsScriptUrl = process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
+    const appsScriptUrl = process.env.APPS_SCRIPT_URL || process.env.NEXT_PUBLIC_APPS_SCRIPT_URL;
     if (appsScriptUrl) {
       const res = await fetch(`${appsScriptUrl}?action=getPortfolio`, {
+        signal: AbortSignal.timeout(8000),
         next: { revalidate: 60 }
       });
       if (res.ok) {
         const data = await res.json();
-        const rows = Array.isArray(data?.data) ? data.data : [];
-        const match = rows.find((r: any) => String(r.ticker || r.Ticker || '').toUpperCase() === cleanTicker);
+        const rows: Array<Record<string, unknown>> = Array.isArray(data?.data) ? data.data : [];
+        const match = rows.find((r) => String(r.ticker || r.Ticker || '').toUpperCase() === cleanTicker);
         if (match && typeof match.livePrice === 'number' && match.livePrice > 0) {
           return {
             ticker: cleanTicker,
             price: match.livePrice,
             currency: String(match.currency || 'USD').toUpperCase(),
-            changePercent: Number(match.returnPercent ? match.returnPercent * 100 : 0),
+            changePercent: Number(match.returnPercent || 0) * 100,
             name: String(match.name || cleanTicker),
             timestamp: Date.now(),
           };

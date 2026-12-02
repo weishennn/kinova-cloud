@@ -23,6 +23,9 @@ import {
   getTransactionTaxRelief,
   applyTaxReliefTag,
   calculateYearlyTaxReliefSummary,
+  getSavedLhdnTaxCaps,
+  getSavedEstimatedTaxRate,
+  getSavedTaxProfile,
 } from '@/lib/lhdn-tax-helper';
 import { useQueryClient } from '@tanstack/react-query';
 import { CockpitModalHeader } from '@/components/money-cockpit/cockpit-modal';
@@ -30,7 +33,8 @@ import { toast } from 'sonner';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { confirmAction } from '@/stores/confirm-dialog-store';
 import { buildTransactionBaseRecord } from '@/lib/conflict-policy';
-import { getTransactionRecordedInfo } from '@/lib/date-helper';
+import { getTransactionRecordedInfo, parseLocalDate } from '@/lib/date-helper';
+import { getAmountInBaseCurrency } from '@/lib/currency';
 import { stripReceiptItemsFromNotes, withReceiptItemsInNotes } from '@/lib/receipt-items';
 import { getCategoryRealtimeBudgetStatus } from '@/lib/category-budget-helper';
 
@@ -126,7 +130,13 @@ function TransactionDetailContent({
 
   const activeTaxCatStatus = useMemo(() => {
     if (!currentTaxCatId || currentTaxCatId === 'none') return null;
-    const summary = calculateYearlyTaxReliefSummary(transactions, txYear);
+    const summary = calculateYearlyTaxReliefSummary(
+      transactions,
+      txYear,
+      getSavedLhdnTaxCaps(),
+      getSavedEstimatedTaxRate(),
+      getSavedTaxProfile(txYear)
+    );
     return summary.categories.find((c) => c.category.id === currentTaxCatId) || null;
   }, [transactions, txYear, currentTaxCatId]);
 
@@ -187,7 +197,7 @@ function TransactionDetailContent({
       0,
       {
         targetMonth,
-        referenceDate: transaction.date ? new Date(transaction.date) : undefined,
+        referenceDate: transaction.date ? parseLocalDate(transaction.date) : undefined,
       }
     );
   }, [isIncome, transaction, transactions]);
@@ -366,7 +376,7 @@ function TransactionDetailContent({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.12 }}
             onClick={onClose}
             className="fixed inset-0 bg-black/80 backdrop-blur-md"
           />
@@ -408,11 +418,11 @@ function TransactionDetailContent({
             >
               {isIncome ? '+' : '-'}{transaction.currency === 'USD' ? '$' : transaction.currency === 'CNY' ? '¥' : transaction.currency === 'SGD' ? 'S$' : (transaction.currency || 'MYR') + ' '}{transaction.amount.toFixed(2)}
             </div>
-            {transaction.currency && transaction.currency !== 'MYR' && (
+            {transaction.currency && transaction.currency.toUpperCase() !== 'MYR' && (
               <p className="text-xs text-emerald-800 dark:text-emerald-400 font-mono mt-1 font-semibold">
                 {transaction.notes && transaction.notes.includes('Cost: RM')
                   ? transaction.notes.match(/Cost:\s*RM\s*[\d.]+/)?.[0]
-                  : `Original Currency: ${transaction.currency}`}
+                  : `≈ RM ${getAmountInBaseCurrency(transaction.amount, transaction.currency, transaction.baseAmount).toFixed(2)} (${transaction.currency})`}
               </p>
             )}
             <div className="flex items-center justify-center gap-2 mt-1 flex-wrap">

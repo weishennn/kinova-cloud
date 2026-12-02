@@ -97,17 +97,17 @@ export default function AnalyticsPage() {
       const k = t.date.substring(0, 10);
       byDate[k] = (byDate[k] || 0) + getAmountInBaseCurrency(t.amount, t.currency, t.baseAmount);
     });
-    let running = 0;
     return Object.keys(byDate)
       .sort()
-      .map((dKey) => {
-        running += byDate[dKey];
+      .reduce<Array<{ name: string; value: number }>>((acc, dKey) => {
+        const prev = acc.length > 0 ? acc[acc.length - 1].value : 0;
         const d = parseLocalDate(dKey);
-        return {
+        acc.push({
           name: !isNaN(d.getTime()) ? d.toLocaleString('en-US', { day: 'numeric', month: 'short' }) : dKey,
-          value: Number(running.toFixed(2)),
-        };
-      });
+          value: Number((prev + byDate[dKey]).toFixed(2)),
+        });
+        return acc;
+      }, []);
   }, [scopedExpenses]);
 
   const weekdayData = useMemo(() => {

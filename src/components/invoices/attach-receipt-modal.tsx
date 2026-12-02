@@ -15,6 +15,7 @@ import { compressImageFile } from '@/lib/image-compressor';
 import { formatClaimFileName } from '@/lib/claim-helper';
 import { getTransactionTaxRelief } from '@/lib/lhdn-tax-helper';
 import { getLocalDateString } from '@/lib/date-helper';
+import { COMMON_CURRENCIES } from '@/lib/currency';
 import { useLockBodyScroll } from '@/hooks/useLockBodyScroll';
 import { CockpitModalHeader } from '@/components/money-cockpit/cockpit-modal';
 import { toast } from 'sonner';
@@ -178,7 +179,7 @@ export function AttachReceiptModal({
         queryClient.invalidateQueries({ queryKey: ['months'] });
         queryClient.invalidateQueries({ queryKey: ['overview'] });
 
-        toast.success(`Attached receipt to "${selectedTx.description}" (MYR ${selectedTx.amount.toFixed(2)})! 📎🎉`);
+        toast.success(`Attached receipt to "${selectedTx.description}" (${selectedTx.currency || 'MYR'} ${selectedTx.amount.toFixed(2)})!`);
         onSuccess();
         onClose();
       } else {
@@ -260,7 +261,7 @@ export function AttachReceiptModal({
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.95, opacity: 0, y: 15 }}
           transition={springTransition}
-          className="relative max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] custom-scrollbar rounded-3xl border border-slate-200 dark:border-white/[0.12] bg-[#0c101c]/95 backdrop-blur-3xl p-4 sm:p-5 shadow-2xl z-10 flex flex-col space-y-4"
+          className="relative max-w-lg w-full max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain touch-pan-y [-webkit-overflow-scrolling:touch] custom-scrollbar rounded-3xl border border-slate-200 dark:border-white/[0.12] bg-white/95 dark:bg-[#0c101c]/95 backdrop-blur-3xl p-4 sm:p-5 shadow-2xl z-10 flex flex-col space-y-4"
         >
           <CockpitModalHeader
             title="Upload & attach receipt"
@@ -424,7 +425,7 @@ export function AttachReceiptModal({
                                 {txTaxCat && (
                                   <>
                                     <span>•</span>
-                                    <span className="text-emerald-800 dark:text-emerald-400 font-bold">🇲🇾 {txTaxCat.shortName}</span>
+                                    <span className="text-emerald-800 dark:text-emerald-400 font-bold">LHDN · {txTaxCat.shortName}</span>
                                   </>
                                 )}
                                 {hasReceipt && (
@@ -473,15 +474,27 @@ export function AttachReceiptModal({
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-[10px] uppercase font-bold tracking-wider text-slate-600 dark:text-zinc-400">Amount ({newCurrency})</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    placeholder="0.00"
-                    value={newAmount}
-                    onChange={(e) => setNewAmount(e.target.value)}
-                    className="w-full h-9 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 px-3 font-mono font-bold text-xs text-emerald-800 dark:text-emerald-400 outline-none focus:border-emerald-500 transition-colors"
-                  />
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-slate-600 dark:text-zinc-400">Amount &amp; Currency</label>
+                  <div className="flex items-center gap-1.5">
+                    <select
+                      aria-label="Claim currency"
+                      value={newCurrency}
+                      onChange={(e) => setNewCurrency(e.target.value)}
+                      className="h-9 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 px-2 text-xs font-mono font-semibold text-slate-950 dark:text-white outline-none focus:border-emerald-500 transition-colors shrink-0"
+                    >
+                      {COMMON_CURRENCIES.map((c) => (
+                        <option key={c.code} value={c.code}>{c.code}</option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={newAmount}
+                      onChange={(e) => setNewAmount(e.target.value)}
+                      className="w-full min-w-0 h-9 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/90 px-3 font-mono font-bold text-xs text-emerald-800 dark:text-emerald-400 outline-none focus:border-emerald-500 transition-colors"
+                    />
+                  </div>
                 </div>
                 <div className="space-y-1">
                   <label className="text-[10px] uppercase font-bold tracking-wider text-slate-600 dark:text-zinc-400">Category</label>

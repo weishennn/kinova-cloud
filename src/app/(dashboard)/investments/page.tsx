@@ -540,8 +540,8 @@ export default function InvestmentsPage() {
     const currentYear = new Date().getFullYear().toString();
     return trades
       .filter(t => t.date.startsWith(currentYear) && t.action === 'DIVIDEND')
-      .reduce((sum, t) => sum + convertCurrency(t.netTotal, t.currency, 'MYR'), 0);
-  }, [trades]);
+      .reduce((sum, t) => sum + convertCurrency(t.netTotal, t.currency, 'MYR', fxRates), 0);
+  }, [trades, fxRates]);
 
   // Allocation Pie Chart Data
   const allocationData = useMemo(() => {
@@ -588,9 +588,12 @@ export default function InvestmentsPage() {
     } catch {
       // The previous local checkpoint may be malformed; the next sync will safely start full.
     }
+    const isGoogleAuthed = localStorage.getItem('cashflow_google_authenticated') === 'true';
+    const isTestMode = localStorage.getItem('cashflow_test_mode') === 'true';
+    if (!isGoogleAuthed || isTestMode) return;
     let active = true;
     fetch('/api/moomoo/sync')
-      .then((res) => res.json())
+      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data?.success && typeof data.lastSyncAt === 'string') setLastMoomooSyncAt(data.lastSyncAt);
       })

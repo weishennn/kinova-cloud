@@ -8,7 +8,7 @@ import {
   GroupedInstallmentPlan,
   getSavedInstallmentPlans,
 } from '@/lib/installment-helper';
-import { getLocalDateString, parseLocalDate } from '@/lib/date-helper';
+import { getLocalDateString, parseLocalDate, shiftMonthSafe } from '@/lib/date-helper';
 import { SETTINGS_UPDATED_EVENT } from '@/lib/cloud-settings-sync';
 import { convertCurrency, getAmountInBaseCurrency, getCachedRatesToMyr } from '@/lib/currency';
 import { isTripQuarantinedExpense } from '@/lib/category-budget-helper';
@@ -157,8 +157,7 @@ export function InstallmentDashboard() {
       // Calculate end date based on startDate + tenure if not all future months loaded
       if (p.startDate && p.totalTenure > 0) {
         try {
-          const d = parseLocalDate(p.startDate);
-          d.setMonth(d.getMonth() + (p.totalTenure - 1));
+          const d = shiftMonthSafe(parseLocalDate(p.startDate), p.totalTenure - 1);
           const yyyy = d.getFullYear();
           const mm = String(d.getMonth() + 1).padStart(2, '0');
           p.endDate = `${yyyy}-${mm}`;
