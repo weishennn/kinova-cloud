@@ -192,3 +192,351 @@ export function normalizeMoomooOrder(
   };
 }
 
+export type MoomooMarketCode = 'US' | 'MY' | 'HK' | 'SG' | 'JP' | 'AU' | 'OTHER';
+
+export interface MoomooNormalizedPosition {
+  ticker: string;
+  yahooSymbol: string;
+  name: string;
+  market: MoomooMarketCode;
+  currency: string;
+  side: 'long' | 'short';
+  quantity: number;
+  avgCost: number;
+  currentPrice: number;
+  marketValue: number;
+  unrealizedPnl: number;
+  unrealizedPnlPct: number;
+  change24hPct: number;
+}
+
+const MARKET_CURRENCY_MAP: Record<MoomooMarketCode, string> = {
+  US: 'USD',
+  MY: 'MYR',
+  HK: 'HKD',
+  SG: 'SGD',
+  JP: 'JPY',
+  AU: 'AUD',
+  OTHER: 'USD',
+};
+
+const SEC_MARKET_ENUM_MAP: Record<number, MoomooMarketCode> = {
+  1: 'HK',
+  2: 'HK',
+  11: 'US',
+  21: 'SG',
+  31: 'JP',
+  41: 'AU',
+  51: 'MY',
+};
+
+function formatHkYahooTicker(rawSymbol: string): string {
+  const digits = rawSymbol.replace(/\.HK$/i, '').replace(/^0+/, '');
+  const padded = (digits || '0').padStart(4, '0');
+  return `${padded}.HK`;
+}
+
+export function parseMoomooMarketAndTicker(
+  rawCode: unknown,
+  options: { rawMarket?: unknown; currency?: unknown } = {}
+): {
+  ticker: string;
+  yahooSymbol: string;
+  market: MoomooMarketCode;
+  currency: string;
+} {
+  const cleaned = String(rawCode || '').trim().toUpperCase();
+  const explicitCurrency = String(options.currency || '').trim().toUpperCase();
+  let market: MoomooMarketCode = 'OTHER';
+  let symbol = cleaned;
+
+  const prefixMatch = cleaned.match(/^(US|MY|HK|SG|JP|AU)\.(.+)$/);
+  if (prefixMatch) {
+    market = prefixMatch[1] as MoomooMarketCode;
+    symbol = prefixMatch[2].trim();
+  } else if (cleaned.endsWith('.KL')) {
+    market = 'MY';
+    symbol = cleaned;
+  } else if (cleaned.endsWith('.HK')) {
+    market = 'HK';
+    symbol = formatHkYahooTicker(cleaned);
+  } else if (cleaned.endsWith('.SI')) {
+    market = 'SG';
+    symbol = cleaned;
+  } else if (cleaned.endsWith('.T')) {
+    market = 'JP';
+    symbol = cleaned;
+  } else if (cleaned.endsWith('.AX')) {
+    market = 'AU';
+    symbol = cleaned;
+  } else {
+    const rawMktStr = String(options.rawMarket || '').trim().toUpperCase();
+    const rawMktNum = Number(options.rawMarket);
+    if (rawMktStr && ['US', 'MY', 'HK', 'SG', 'JP', 'AU'].includes(rawMktStr)) {
+      market = rawMktStr as MoomooMarketCode;
+    } else if (Number.isFinite(rawMktNum) && SEC_MARKET_ENUM_MAP[rawMktNum]) {
+      market = SEC_MARKET_ENUM_MAP[rawMktNum];
+    } else if (explicitCurrency === 'MYR' || /^\d{4}(\.KL)?$/.test(cleaned)) {
+      market = 'MY';
+    } else if (explicitCurrency === 'HKD' || /^\d{5}$/.test(cleaned)) {
+      market = 'HK';
+    } else if (explicitCurrency === 'SGD') {
+      market = 'SG';
+    } else if (explicitCurrency === 'JPY') {
+      market = 'JP';
+    } else if (explicitCurrency === 'AUD') {
+      market = 'AU';
+    } else if (/^[A-Z0-9.-]{1,10}$/.test(cleaned)) {
+      market = 'US';
+    }
+  }
+
+  let ticker = symbol;
+  let yahooSymbol = symbol;
+  if (market === 'MY') {
+    const base = symbol.replace(/\.KL$/i, '');
+    ticker = `${base}.KL`;
+    yahooSymbol = `${base}.KL`;
+  } else if (market === 'HK') {
+    yahooSymbol = formatHkYahooTicker(symbol);
+    ticker = yahooSymbol;
+  } else if (market === 'SG') {
+    const base = symbol.replace(/\.SI$/i, '');
+    ticker = `${base}.SI`;
+    yahooSymbol = `${base}.SI`;
+  } else if (market === 'JP') {
+    const base = symbol.replace(/\.T$/i, '');
+    ticker = `${base}.T`;
+    yahooSymbol = `${base}.T`;
+  } else if (market === 'AU') {
+    const base = symbol.replace(/\.AX$/i, '');
+    ticker = `${base}.AX`;
+    yahooSymbol = `${base}.AX`;
+  }
+
+  const currency = explicitCurrency || MARKET_CURRENCY_MAP[market] || 'USD';
+  return { ticker, yahooSymbol, market, currency };
+}
+
+export function normalizeMoomooPosition(
+  rawPosition: Record<string, unknown>,
+  accountCurrency?: string
+): MoomooNormalizedPosition | null {
+  const rawCode = rawPosition.code ?? rawPosition.stock_code ?? rawPosition.symbol ?? rawPosition.ticker;
+  if (!rawCode) return null;
+
+  const rawQty = asFiniteNumber(
+    rawPosition.qty ?? rawPosition.position_qty ?? rawPosition.holding_qty ?? rawPosition.can_sell_qty
+  );
+  if (rawQty === null || Math.abs(rawQty) <= 1e-8) return null;
+
+  const rawSide = String(rawPosition.position_side ?? rawPosition.side ?? '').trim().toUpperCase();
+  const side: 'long' | 'short' = rawSide.includes('SHORT') || rawQty < 0 ? 'short' : 'long';
+  const quantity = Math.abs(rawQty);
+
+  const parsed = parseMoomooMarketAndTicker(rawCode, {
+    rawMarket: rawPosition.sec_market ?? rawPosition.market ?? rawPosition.trd_market,
+    currency: rawPosition.currency ?? accountCurrency,
+  });
+
+  const avgCost = Math.max(
+    0,
+    asFiniteNumber(
+      rawPosition.cost_price ?? rawPosition.diluted_cost_price ?? rawPosition.average_cost ?? rawPosition.avg_cost
+    ) ?? 0
+  );
+  const currentPriceRaw = asFiniteNumber(
+    rawPosition.nominal_price ?? rawPosition.current_price ?? rawPosition.market_price ?? rawPosition.price
+  );
+  const marketValueRaw = asFiniteNumber(
+    rawPosition.market_val ?? rawPosition.market_value ?? rawPosition.val
+  );
+
+  const currentPrice =
+    currentPriceRaw !== null && currentPriceRaw > 0
+      ? currentPriceRaw
+      : marketValueRaw !== null && Math.abs(marketValueRaw) > 0 && quantity > 0
+        ? Math.abs(marketValueRaw) / quantity
+        : avgCost;
+
+  const marketValue =
+    marketValueRaw !== null && Math.abs(marketValueRaw) > 0
+      ? Math.abs(marketValueRaw)
+      : quantity * currentPrice;
+
+  const costTotal = avgCost * quantity;
+  const plValRaw = asFiniteNumber(rawPosition.pl_val ?? rawPosition.unrealized_pl ?? rawPosition.pnl);
+  const unrealizedPnl =
+    plValRaw !== null
+      ? plValRaw
+      : costTotal > 0 && currentPrice > 0
+        ? side === 'short'
+          ? costTotal - marketValue
+          : marketValue - costTotal
+        : 0;
+
+  let unrealizedPnlPct = 0;
+  if (avgCost > 0 && currentPrice > 0) {
+    const rawPct = ((currentPrice - avgCost) / avgCost) * 100;
+    unrealizedPnlPct = side === 'short' ? -rawPct : rawPct;
+  } else if (costTotal > 0) {
+    unrealizedPnlPct = (unrealizedPnl / costTotal) * 100;
+  } else {
+    const plRatio = asFiniteNumber(rawPosition.pl_ratio ?? rawPosition.pl_ratio_avg_cost);
+    if (plRatio !== null) unrealizedPnlPct = plRatio;
+  }
+
+  const change24hPct =
+    asFiniteNumber(rawPosition.change_rate ?? rawPosition.price_change_percent ?? rawPosition.change_pct) ?? 0;
+
+  return {
+    ticker: parsed.ticker,
+    yahooSymbol: parsed.yahooSymbol,
+    name: String(rawPosition.stock_name || rawPosition.name || parsed.ticker).trim() || parsed.ticker,
+    market: parsed.market,
+    currency: parsed.currency,
+    side,
+    quantity,
+    avgCost,
+    currentPrice,
+    marketValue,
+    unrealizedPnl,
+    unrealizedPnlPct,
+    change24hPct,
+  };
+}
+
+export function deriveMoomooPositionsFromTrades(
+  trades: Array<Record<string, unknown>>,
+  portfolioRows: Array<Record<string, unknown>> = [],
+  options: { includeAllStockTradesIfNoMoomooTag?: boolean } = {}
+): MoomooNormalizedPosition[] {
+  const isMoomooRow = (row: Record<string, unknown>): boolean => {
+    const id = String(row.Id ?? row.id ?? '').trim();
+    const notes = String(row.Notes ?? row.notes ?? '');
+    return id.startsWith('moo_') || /Moomoo Auto-Sync/i.test(notes);
+  };
+
+  const moomooTrades = trades.filter(isMoomooRow);
+  const sourceTrades =
+    moomooTrades.length > 0
+      ? moomooTrades
+      : options.includeAllStockTradesIfNoMoomooTag
+        ? trades
+        : [];
+
+  const liveByTicker = new Map<string, { price: number; name?: string; currency?: string }>();
+  for (const row of portfolioRows) {
+    const rawTicker = String(row.ticker ?? row.Ticker ?? '').trim().toUpperCase();
+    if (!rawTicker) continue;
+    const parsed = parseMoomooMarketAndTicker(rawTicker, { currency: row.currency ?? row.Currency });
+    const price = asFiniteNumber(row.livePrice ?? row['Live Price'] ?? row.price ?? row.Price) ?? 0;
+    const name = String(row.name ?? row['Asset Name'] ?? '').trim();
+    const currency = String(row.currency ?? row.Currency ?? '').trim().toUpperCase();
+    const entry = { price, name: name || undefined, currency: currency || undefined };
+    liveByTicker.set(rawTicker, entry);
+    liveByTicker.set(parsed.ticker, entry);
+  }
+
+  const sorted = [...sourceTrades].sort((a, b) => {
+    const da = String(a.Date ?? a.date ?? '');
+    const db = String(b.Date ?? b.date ?? '');
+    if (da !== db) return da.localeCompare(db);
+    const aa = String(a.Action ?? a.action ?? '').toUpperCase();
+    const ab = String(b.Action ?? b.action ?? '').toUpperCase();
+    if (aa === 'SELL' && ab !== 'SELL') return 1;
+    if (aa !== 'SELL' && ab === 'SELL') return -1;
+    return 0;
+  });
+
+  const acc = new Map<
+    string,
+    {
+      ticker: string;
+      yahooSymbol: string;
+      name: string;
+      market: MoomooMarketCode;
+      currency: string;
+      quantity: number;
+      totalCost: number;
+      lastPrice: number;
+    }
+  >();
+
+  for (const row of sorted) {
+    const rawTicker = row.Ticker ?? row.ticker ?? row.Symbol ?? row.symbol ?? row.code;
+    if (!rawTicker) continue;
+    const parsed = parseMoomooMarketAndTicker(rawTicker, { currency: row.Currency ?? row.currency });
+    const action = String(row.Action ?? row.action ?? row.side ?? 'BUY').trim().toUpperCase();
+    const qty = asFiniteNumber(row.Quantity ?? row.quantity ?? row.Qty ?? row.qty) ?? 0;
+    const price = asFiniteNumber(row.Price ?? row.price) ?? 0;
+    const fees = Math.abs(asFiniteNumber(row.Fees ?? row.fees) ?? 0);
+    const netTotal = asFiniteNumber(row['Net Total'] ?? row.NetTotal ?? row.net_total);
+    if (qty <= 0) continue;
+
+    let entry = acc.get(parsed.ticker);
+    if (!entry) {
+      entry = {
+        ticker: parsed.ticker,
+        yahooSymbol: parsed.yahooSymbol,
+        name: String(row['Asset Name'] ?? row.AssetName ?? row.name ?? parsed.ticker).trim() || parsed.ticker,
+        market: parsed.market,
+        currency: parsed.currency,
+        quantity: 0,
+        totalCost: 0,
+        lastPrice: price,
+      };
+      acc.set(parsed.ticker, entry);
+    }
+
+    const rowName = String(row['Asset Name'] ?? row.AssetName ?? row.name ?? '').trim();
+    if (rowName && rowName !== parsed.ticker) entry.name = rowName;
+    if (price > 0) entry.lastPrice = price;
+
+    const notes = String(row.Notes ?? row.notes ?? '').toLowerCase();
+    const isReinvest = action === 'REINVEST' || (action === 'DIVIDEND' && (notes.includes('reinvest') || notes.includes('drip')));
+    if (action === 'BUY' || isReinvest) {
+      const cost = netTotal !== null && netTotal > 0 ? netTotal : qty * price + fees;
+      entry.quantity += qty;
+      entry.totalCost += cost;
+    } else if (action === 'SELL') {
+      if (entry.quantity > 0) {
+        const avg = entry.totalCost / entry.quantity;
+        const soldQty = Math.min(entry.quantity, qty);
+        entry.quantity = Math.max(0, entry.quantity - soldQty);
+        entry.totalCost = Math.max(0, entry.totalCost - soldQty * avg);
+      }
+    }
+  }
+
+  const out: MoomooNormalizedPosition[] = [];
+  for (const entry of acc.values()) {
+    if (entry.quantity <= 1e-8) continue;
+    const liveInfo = liveByTicker.get(entry.ticker);
+    const currentPrice = (liveInfo?.price && liveInfo.price > 0 ? liveInfo.price : entry.lastPrice) || 0;
+    const avgCost = entry.quantity > 0 ? entry.totalCost / entry.quantity : 0;
+    const marketValue = entry.quantity * currentPrice;
+    const unrealizedPnl = marketValue - entry.totalCost;
+    const unrealizedPnlPct = entry.totalCost > 0 ? (unrealizedPnl / entry.totalCost) * 100 : 0;
+
+    out.push({
+      ticker: entry.ticker,
+      yahooSymbol: entry.yahooSymbol,
+      name: liveInfo?.name || entry.name,
+      market: entry.market,
+      currency: liveInfo?.currency || entry.currency,
+      side: 'long',
+      quantity: entry.quantity,
+      avgCost,
+      currentPrice,
+      marketValue,
+      unrealizedPnl,
+      unrealizedPnlPct,
+      change24hPct: 0,
+    });
+  }
+
+  out.sort((a, b) => b.marketValue - a.marketValue);
+  return out;
+}
+

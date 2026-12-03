@@ -246,14 +246,27 @@ export async function fetchBinanceEquityQuotes(
   return out;
 }
 
+export async function readAdminKinovaSettings(): Promise<Record<string, unknown>> {
+  if (!getAdminAppsScriptEndpoint()) {
+    throw new Error('Google Apps Script URL is not configured on the server.');
+  }
+  const response = (await fetchAdminAppsScript('GET', 'getSettings')) as JsonRecord | null;
+  if (!response?.success) {
+    throw new Error(String(response?.message || 'Could not read Settings from Google Sheets.'));
+  }
+  const data = (response.data as JsonRecord)?.data || response.data;
+  return data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+}
+
+export async function readAdminBinanceLedger(): Promise<BinanceStoredLedger | null> {
+  if (!getAdminAppsScriptEndpoint()) return null;
+  const settings = await readAdminKinovaSettings();
+  return parseChunkedBinanceLedger(settings);
+}
+
 export async function readKinovaSettings(session: GoogleUserSession): Promise<Record<string, unknown>> {
   if (session.isAdmin && getAdminAppsScriptEndpoint()) {
-    const response = (await fetchAdminAppsScript('GET', 'getSettings')) as JsonRecord | null;
-    if (!response?.success) {
-      throw new Error(String(response?.message || 'Could not read Settings from Google Sheets.'));
-    }
-    const data = (response.data as JsonRecord)?.data || response.data;
-    return data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+    return readAdminKinovaSettings();
   }
 
   const { result } = await executeUserGoogleAction(session, 'getSettings', {});
