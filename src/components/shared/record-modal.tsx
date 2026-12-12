@@ -369,6 +369,7 @@ export function RecordPaymentModal() {
     discountAmount: shortcutDraft.discountAmount,
     items: shortcutDraft.items,
     ocrSummary: shortcutDraft.ocrSummary,
+    notes: shortcutDraft.notes,
     merchant: shortcutDraft.merchant,
     description: shortcutDraft.description,
   }) : null, [
@@ -382,6 +383,7 @@ export function RecordPaymentModal() {
     shortcutDraft?.discountAmount,
     shortcutDraft?.items,
     shortcutDraft?.ocrSummary,
+    shortcutDraft?.notes,
     shortcutDraft?.merchant,
     shortcutDraft?.description,
   ]);
