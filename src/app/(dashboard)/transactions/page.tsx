@@ -573,15 +573,15 @@ export default function TransactionsPage() {
                   <span className="uppercase tracking-wider font-bold text-muted-foreground">
                     {group.title} · {group.transactions.length}
                   </span>
-                  <div className="flex items-center gap-3 kinova-money">
+                  <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 kinova-money">
                     {group.totalIncome > 0 && (
-                      <span style={{ color: 'var(--volt)' }}>+RM{'\u00A0'}{group.totalIncome.toFixed(0)}</span>
+                      <span className="whitespace-nowrap" style={{ color: 'var(--volt)' }}>Income +RM{'\u00A0'}{group.totalIncome.toFixed(2)}</span>
                     )}
                     {group.totalInvested > 0 && (
-                      <span className="text-[var(--amber)]">Invest RM{'\u00A0'}{group.totalInvested.toFixed(0)}</span>
+                      <span className="whitespace-nowrap text-[var(--amber)]">Invest RM{'\u00A0'}{group.totalInvested.toFixed(2)}</span>
                     )}
-                    {(group.totalExpense > 0 || (group.totalIncome === 0 && group.totalInvested === 0)) && (
-                      <span className="text-[var(--coral)]">−RM{'\u00A0'}{group.totalExpense.toFixed(0)}</span>
+                    {group.totalExpense > 0 && (
+                      <span className="whitespace-nowrap text-[var(--coral)]">Spent RM{'\u00A0'}{group.totalExpense.toFixed(2)}</span>
                     )}
                   </div>
                 </div>
