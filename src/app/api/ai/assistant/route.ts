@@ -57,7 +57,7 @@ export interface AssistantRequestBody {
     priceLadder?: Array<{ store: string; unitPrice: number; unit: string; date: string; isLowest: boolean }>;
     categoryBreakdown?: Array<{ category: string; amount: number; percentage: number }>;
     largestExpense?: { id?: string; date: string; description: string; category?: string; amount: number } | null;
-    potentialDuplicate?: { date: string; amount: number; description: string } | null;
+    potentialDuplicate?: { date: string; amount: number; description: string; category?: string } | null;
     cashflowBriefing?: {
       baselineIncome: number;
       actualIncomeThisMonth: number;

@@ -23,6 +23,7 @@ import { parseNaturalExpense } from './natural-expense-parser.ts';
 import { getUserMoneyProfile, type UserMoneyProfile } from './user-money-profile.ts';
 import { getLocalDateString, parseLocalDate } from './date-helper.ts';
 import { getAmountInBaseCurrency } from './currency.ts';
+import { receiptTimesDiffer } from './duplicate-detector.ts';
 import {
   getSavedCategoryCaps,
   getLockedCategoryCaps,
@@ -206,7 +207,7 @@ export interface DeterministicLedgerFacts {
   priceLadder?: Array<{ store: string; unitPrice: number; unit: string; date: string; isLowest: boolean }>;
   categoryBreakdown?: Array<{ category: string; amount: number; percentage: number }>;
   largestExpense?: { id?: string; date: string; description: string; category?: string; amount: number } | null;
-  potentialDuplicate: { date: string; amount: number; description: string } | null;
+  potentialDuplicate: { date: string; amount: number; description: string; category?: string } | null;
   relevantTransactionsSample?: Array<{
     date: string;
     description: string;
@@ -393,7 +394,7 @@ export function computeDeterministicLedgerFacts(
   profile: UserMoneyProfile,
   queryKeyword?: string,
   today: string = getLocalDateString(),
-  pendingReceipt?: { amount: number; merchant?: string; date?: string }
+  pendingReceipt?: { amount: number; merchant?: string; date?: string; category?: string; notes?: string }
 ): DeterministicLedgerFacts {
   const parsedRef = parseLocalDate(today);
   const safeRefDate = !Number.isNaN(parsedRef.getTime()) ? parsedRef : new Date();
@@ -411,7 +412,10 @@ export function computeDeterministicLedgerFacts(
   const categoryValues: Record<string, number[]> = {};
   const thisMonthExpensesList: Array<{ date: string; description: string; category: string; amount: number }> = [];
 
-  let potentialDuplicate: { date: string; amount: number; description: string } | null = null;
+  let potentialDuplicate: { date: string; amount: number; description: string; category?: string } | null = null;
+  const pendingCategory = pendingReceipt?.category
+    ? normalizeToCanonicalCategory(pendingReceipt.category, 'Expense', pendingReceipt.merchant || '')
+    : '';
 
   for (const t of transactions) {
     if (!t || typeof t !== 'object' || t.id === 'tx_sample') continue;
@@ -459,7 +463,19 @@ export function computeDeterministicLedgerFacts(
       }
 
       if (pendingReceipt && pendingReceipt.amount > 0) {
-        if (Math.abs(rawAmount - pendingReceipt.amount) < 0.05 || Math.abs(baseAmount - pendingReceipt.amount) < 0.05) {
+        const transactionDate = pendingReceipt.date ? parseLocalDate(dateStr) : null;
+        const receiptDate = pendingReceipt.date ? parseLocalDate(pendingReceipt.date) : null;
+        const daysApart = transactionDate && receiptDate
+          ? Math.abs(Math.round((transactionDate.getTime() - receiptDate.getTime()) / (24 * 60 * 60 * 1000)))
+          : 0;
+        const datesAreValid = Boolean(
+          transactionDate && receiptDate &&
+          !Number.isNaN(transactionDate.getTime()) && !Number.isNaN(receiptDate.getTime())
+        );
+        const dateIsClose = !pendingReceipt.date || (datesAreValid && daysApart <= 3);
+        const categoryMatches = !pendingCategory || pendingCategory === 'Other' || category === pendingCategory;
+        const timesDiffer = dateStr === pendingReceipt.date && receiptTimesDiffer(pendingReceipt.notes, String(t.notes || ''));
+        if (!timesDiffer && dateIsClose && categoryMatches && (Math.abs(rawAmount - pendingReceipt.amount) < 0.05 || Math.abs(baseAmount - pendingReceipt.amount) < 0.05)) {
           const merchantA = description.toLowerCase().replace(/[^a-z0-9]/g, '');
           const merchantB = (pendingReceipt.merchant || '').toLowerCase().replace(/[^a-z0-9]/g, '');
           if (merchantA && merchantB && (merchantA.includes(merchantB) || merchantB.includes(merchantA))) {
@@ -467,6 +483,7 @@ export function computeDeterministicLedgerFacts(
               date: dateStr,
               amount: baseAmount,
               description,
+              category,
             };
           }
         }
@@ -721,7 +738,7 @@ export interface RunKinovaTurnOptions {
   pendingContext?: AssistantPendingContext | null;
   forceAssistant?: boolean;
   factQuery?: string;
-  pendingReceipt?: { amount: number; merchant?: string; date?: string };
+  pendingReceipt?: { amount: number; merchant?: string; date?: string; category?: string; notes?: string };
   habitMemories?: HabitMemoryItem[];
   signal?: AbortSignal;
 }

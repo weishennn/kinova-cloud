@@ -424,6 +424,8 @@ export function RecordPaymentModal() {
               amount: amountValue,
               merchant: draft.merchant || draft.description,
               date: draft.date,
+              category: draft.category,
+              notes: draft.notes,
             },
           } : {}),
         }),
@@ -1347,7 +1349,18 @@ export function RecordPaymentModal() {
                 </div>
                 <div className="text-slate-200 truncate font-medium">
                   {topDupe.record.description}
+                  {topDupe.record.category ? ` · ${topDupe.record.category}` : ''}
                 </div>
+                {topDupe.record.receiptItems?.some((item) => item.name?.trim()) && (
+                  <div className="text-[11px] leading-relaxed text-slate-400">
+                    Items: {topDupe.record.receiptItems
+                      .map((item) => item.name?.trim())
+                      .filter(Boolean)
+                      .slice(0, 3)
+                      .join(', ')}
+                    {topDupe.record.receiptItems.filter((item) => item.name?.trim()).length > 3 ? '…' : ''}
+                  </div>
+                )}
               </div>
               <p className="text-slate-400 text-[11px] leading-normal">
                 系统检测到该账单与已有记录特征高度重合。如确认为同一笔消费请取消；如果是同一天/同一商家的另一笔独立消费，可点击确认继续。

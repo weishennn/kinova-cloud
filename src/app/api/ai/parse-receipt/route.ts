@@ -6,6 +6,7 @@ import { recordUserAiCall } from '@/lib/admin-registry';
 import { generateGeminiContent, STANDARD_GEMINI_MODEL } from '@/lib/gemini-key-pool';
 import { getReceiptReasoningReasons } from '@/lib/receipt-reasoning';
 import { reconcileKinovaReceiptItems, type RawReconcilableReceiptItem } from '@/lib/receipt-item-reconciler';
+import { normalizeReceiptTime } from '@/lib/duplicate-detector';
 import { sanitizeShopeePayCoinDiscount } from '@/lib/shopeepay-coin-guard';
 
 const VALID_CURRENCIES = new Set(['MYR', 'USD', 'SGD', 'EUR', 'GBP', 'JPY', 'AUD', 'IDR', 'THB', 'CNY', 'HKD']);
@@ -157,10 +158,14 @@ CRITICAL INSTRUCTIONS:
      * For ShopeePay payments: NEVER put reverted/earned/redeemed Shopee Coins into "discountAmount", "dealsDescription", or as "-0.10" in "notes". Keep "amount" as the actual currency amount paid via ShopeePay (e.g. RM14.00, NOT RM13.90), and set "discountAmount": null, "billAmount": null, "dealsDescription": null unless there is a separate non-coin RM voucher/merchant discount.
      * Always populate "paymentMethod" (e.g. "ShopeePay Balance") when visible.
 
-2.6. ITEM NAME VS MERCHANT / STORE NAME (IMPORTANT FOR PERSONAL EXPENSE TRACKING):
-   - Users record expenses by WHAT WAS BOUGHT (e.g. "Xiaomi 吹风筒", "Salmon Don", "Latte & Croissant", "Uniqlo T-shirt"), NOT by obscure corporate company / vendor names (e.g. "Show See Malaysia", "ABC Sdn Bhd", "Official Store")!
-   - "description": MUST be the primary purchased item or product summary (e.g. "Xiaomi 吹风筒", or "Xiaomi 吹风筒 等2件"). NEVER set description to an obscure merchant/seller name when actual product items are visible!
-   - "merchant": MUST capture the merchant, store, or seller brand name (e.g. "Show See Malaysia", "Shopee - Showsee", "Village Park").
+2.6. CHOOSE THE TRANSACTION DESCRIPTION BY CATEGORY:
+   - Always capture the merchant/store brand in "merchant" and extract visible products or dishes into "items".
+   - For Food & Dining receipts, use the recognizable restaurant/brand as "description" (e.g. "KFC"), so the ledger shows where the meal was bought. Keep the dishes in "items".
+   - For Shopping receipts, use the purchased product name(s) as "description" when they are legible (e.g. "Xiaomi 吹风筒" or "Xiaomi 吹风筒, Hair Dryer Cover"). Do not use an obscure seller/corporate name (e.g. "Show See Malaysia", "ABC Sdn Bhd", "Official Store") as the description when the products are visible.
+   - If the merchant is unknown for a food receipt, use the clearest visible dish or payment memo. If shopping items are unreadable or absent, fall back to the best available merchant or payment description.
+2.7. RECEIPT TRANSACTION TIME:
+   - Extract the printed transaction/purchase time into "transactionTime" as 24-hour "HH:mm" when visible.
+   - Ignore the phone status-bar clock, screenshot time, and notification time. Return null when the receipt has no readable transaction time.
 
 3. FUEL / PETROL & SUBSIDY DEDUCTIONS:
    - Gas and petrol stations belong to category "Transport".
@@ -187,6 +192,7 @@ Return ONLY this JSON shape:
 {
   "merchant": string,
   "date": "YYYY-MM-DD",
+  "transactionTime": "HH:mm" | null,
   "amount": number,
   "currency": string,
   "category": string,
@@ -280,7 +286,7 @@ Return ONLY this JSON shape:
 Treat the candidate as unverified. Correct a field only when the image supports it. Ensure each item's "amount" is its EXTENDED LINE TOTAL (quantity * unitPrice, e.g. 3 plates * 6.00 = 18.00, NEVER 6.00) and reconciles with printed Subtotal and final paid totals. Decide from the receipt whether tax is included in the listed prices or added after the subtotal. For ShopeePay payments ONLY, NEVER treat Shopee Coins rewards/cashback/reverts (e.g. "10 Coins (RM0.10) From Coins Bonanza") or coin usage as a discountAmount or subtract it from the paid amount. If a detail remains unreadable, retain the best candidate and list the uncertainty; do not invent a value. Do not provide chain-of-thought.
 
 Return only valid JSON with this exact structure:
-{"merchant":string,"date":"YYYY-MM-DD","amount":number,"currency":string,"category":string,"description":string,"subtotal":number|null,"taxAmount":number|null,"taxRate":number|null,"taxIncluded":boolean,"taxLabel":string,"items":[{"name":string,"quantity":number,"unitPrice":number,"amount":number,"brand":string|null,"productType":string|null,"category":string}],"paymentMethod":string|null,"billAmount":number|null,"discountAmount":number|null,"dealsDescription":string|null,"needsReasoning":boolean,"ambiguities":string[],"notes":string}
+{"merchant":string,"date":"YYYY-MM-DD","transactionTime":"HH:mm"|null,"amount":number,"currency":string,"category":string,"description":string,"subtotal":number|null,"taxAmount":number|null,"taxRate":number|null,"taxIncluded":boolean,"taxLabel":string,"items":[{"name":string,"quantity":number,"unitPrice":number,"amount":number,"brand":string|null,"productType":string|null,"category":string}],"paymentMethod":string|null,"billAmount":number|null,"discountAmount":number|null,"dealsDescription":string|null,"needsReasoning":boolean,"ambiguities":string[],"notes":string}
 
 Candidate to verify:
 ${JSON.stringify(parsed)}`
@@ -513,6 +519,7 @@ ${JSON.stringify(parsed)}`
           : 'MYR';
 
         const date = sanitizeDate(parsed.date, today) || today;
+        const receiptTime = normalizeReceiptTime(typeof parsed.transactionTime === 'string' ? parsed.transactionTime : '');
 
         // Sanitize description: NEVER allow "Kinova Automation" or generic status phrases
         let description = typeof parsed.description === 'string' && parsed.description.trim()
@@ -538,13 +545,34 @@ ${JSON.stringify(parsed)}`
 
         const merchantName = typeof parsed.merchant === 'string' && parsed.merchant.trim() ? parsed.merchant.trim() : '';
 
-        // Prioritize purchased item name for description when line items are present
-        // (e.g. "Xiaomi 吹风筒" rather than obscure corporate seller "Show See Malaysia")
-        if (items.length > 0) {
+        const parsedCategory = typeof parsed.category === 'string' && parsed.category.trim()
+          ? normalizeToCanonicalCategory(parsed.category, 'Expense', merchantName || description)
+          : 'Other';
+        let category = parsedCategory !== 'Other'
+          ? parsedCategory
+          : normalizeToCanonicalCategory('', 'Expense', merchantName || description);
+        if (category === 'Other' && items.length > 0) {
+          category = normalizeToCanonicalCategory('', 'Expense', items[0].name);
+        }
+
+        // Keep restaurant brands recognizable (e.g. KFC), but make Shopping
+        // entries useful by naming the products instead of an unknown seller.
+        if (category === 'Food & Dining' && merchantName) {
+          description = merchantName;
+        } else if (category === 'Shopping' && items.length > 0) {
+          const itemNames = items
+            .map((item) => item.name.trim())
+            .filter(Boolean)
+            .slice(0, 2);
+          if (itemNames.length > 0) {
+            description = itemNames.join(', ');
+            if (items.length > itemNames.length) description += ` 等${items.length}件`;
+          }
+        } else if (items.length > 0) {
+          // Preserve the existing item-first behavior for non-food, non-shopping receipts.
           const firstItem = items[0]?.name?.trim();
           const isDescSameAsMerchant = description && merchantName && description.toLowerCase() === merchantName.toLowerCase();
           const isDescGenericStore = /^(?:official\s*store|flagship\s*store|sdn\s*bhd|enterprise|trading|shopee|lazada|merchant|seller|store|receipt\s*expense)$/i.test(description);
-
           if (firstItem && (!description || isDescSameAsMerchant || isDescGenericStore)) {
             description = items.length === 1 ? firstItem : `${firstItem} 等${items.length}件`;
           }
@@ -571,11 +599,9 @@ ${JSON.stringify(parsed)}`
           }
         }
 
-        let category = typeof parsed.category === 'string' && parsed.category.trim()
-          ? normalizeToCanonicalCategory(parsed.category, 'Expense', description)
-          : '';
-        if (!category) {
-          category = normalizeToCanonicalCategory('', 'Expense', description);
+        if (!category || category === 'Other') {
+          const inferredCategory = normalizeToCanonicalCategory('', 'Expense', description);
+          if (inferredCategory !== 'Other') category = inferredCategory;
         }
 
         if (discountAmount != null && discountAmount > 0 && amount != null) {
@@ -644,6 +670,9 @@ ${JSON.stringify(parsed)}`
         }
 
         let finalNotes = typeof parsed.notes === 'string' ? parsed.notes.trim() : '';
+        if (receiptTime && !/\[Receipt time:/i.test(finalNotes)) {
+          finalNotes = finalNotes ? `[Receipt time: ${receiptTime}] · ${finalNotes}` : `[Receipt time: ${receiptTime}]`;
+        }
         if (merchantName) {
           const merchantTag = `[商家: ${merchantName}]`;
           if (!finalNotes.includes(merchantTag) && !finalNotes.toLowerCase().includes(merchantName.toLowerCase())) {
@@ -669,6 +698,7 @@ ${JSON.stringify(parsed)}`
               category,
               description,
               date,
+              receiptTime: receiptTime || undefined,
               subtotal,
               billAmount,
               discountAmount,

@@ -7,6 +7,7 @@ export interface AiTransactionData {
   category: string;
   description: string;
   date: string;
+  receiptTime?: string;
   subtotal?: number | null;
   taxAmount?: number | null;
   taxRate?: number | null;

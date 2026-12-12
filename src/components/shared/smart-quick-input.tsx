@@ -1189,12 +1189,15 @@ export function SmartQuickInput() {
           amount: tx.amount,
           merchant: tx.description,
           date: tx.date,
+          category: tx.category,
+          notes: tx.notes,
         });
         let note = '';
         if (payload.ocrReasoning?.unresolved?.length) {
           note = '⚠️ Please confirm the merchant, items, quantities, and tax details before saving';
         } else if (facts.potentialDuplicate) {
-          note = `⚠️ Matches another ${tx.currency} ${facts.potentialDuplicate.amount.toFixed(2)} on ${facts.potentialDuplicate.date}`;
+          const priorCategory = facts.potentialDuplicate.category ? ` · ${facts.potentialDuplicate.category}` : '';
+          note = `⚠️ Similar to “${facts.potentialDuplicate.description || 'another transaction'}”${priorCategory} (${tx.currency} ${facts.potentialDuplicate.amount.toFixed(2)} · ${facts.potentialDuplicate.date})`;
         } else {
           const catMedian = facts.categoryMedians[tx.category];
           if (catMedian && tx.amount > catMedian * 1.5) {
@@ -1361,6 +1364,7 @@ export function SmartQuickInput() {
           currency: activeParsed.currency || 'MYR',
           description: activeParsed.description,
           notes: activeParsed.notes,
+          category: activeParsed.category,
           items: receiptItems,
         },
         transactions

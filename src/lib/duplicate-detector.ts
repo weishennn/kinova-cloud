@@ -36,6 +36,28 @@ export interface DuplicateMatchResult {
   explanation: string;
 }
 
+export function normalizeReceiptTime(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  const twentyFourHour = text.match(/^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/);
+  if (twentyFourHour) {
+    return `${twentyFourHour[1].padStart(2, '0')}:${twentyFourHour[2]}`;
+  }
+
+  const twelveHour = text.match(/^(1[0-2]|0?[1-9]):([0-5]\d)\s*(AM|PM)$/i);
+  if (!twelveHour) return null;
+  const hour = Number(twelveHour[1]) % 12 + (twelveHour[3].toUpperCase() === 'PM' ? 12 : 0);
+  return `${String(hour).padStart(2, '0')}:${twelveHour[2]}`;
+}
+
+export function receiptTimesDiffer(notesA?: string, notesB?: string): boolean {
+  const timeA = notesA?.match(/\[Receipt time:\s*([^\]]+)\]/i)?.[1];
+  const timeB = notesB?.match(/\[Receipt time:\s*([^\]]+)\]/i)?.[1];
+  const normalizedA = normalizeReceiptTime(timeA);
+  const normalizedB = normalizeReceiptTime(timeB);
+  return Boolean(normalizedA && normalizedB && normalizedA !== normalizedB);
+}
+
 function parseDaysBetween(dateStrA: string, dateStrB: string): number {
   if (!dateStrA || !dateStrB) return 999;
   const timeA = new Date(dateStrA).getTime();
@@ -158,6 +180,13 @@ export function findSuspectedDuplicates(
       if (matches.length > 0 && matches[matches.length - 1].record.id === existing.id) {
         continue;
       }
+    }
+
+    // A clearly different printed time on the same date means a separate visit
+    // (for example, lunch and dinner at the same restaurant for the same amount).
+    // An exact invoice number above still takes precedence as definitive evidence.
+    if (candidateDate && candidateDate === existingDate && receiptTimesDiffer(candidate.notes, existing.notes)) {
+      continue;
     }
 
     // Rule 2: Same Day & Same Amount (Requires merchant, category, or non-round cents overlap)
