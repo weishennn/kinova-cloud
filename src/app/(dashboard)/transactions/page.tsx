@@ -581,7 +581,7 @@ export default function TransactionsPage() {
                       <span className="whitespace-nowrap text-[var(--amber)]">Invest RM{'\u00A0'}{group.totalInvested.toFixed(2)}</span>
                     )}
                     {group.totalExpense > 0 && (
-                      <span className="whitespace-nowrap text-[var(--coral)]">Spent RM{'\u00A0'}{group.totalExpense.toFixed(2)}</span>
+                      <span className="whitespace-nowrap text-muted-foreground">RM{'\u00A0'}{group.totalExpense.toFixed(2)}</span>
                     )}
                   </div>
                 </div>

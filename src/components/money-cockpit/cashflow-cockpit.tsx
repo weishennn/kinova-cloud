@@ -924,8 +924,8 @@ export function CashflowCockpit() {
                       <div className="px-4 sm:px-0 py-2.5 text-xs font-medium text-muted-foreground border-b border-[var(--hairline)] bg-black/[0.015] dark:bg-white/[0.02] flex items-center justify-between gap-3">
                         <span>{group.label}</span>
                         {group.totalExpense > 0 && (
-                          <span className="shrink-0 text-[11px] font-semibold text-[var(--coral)] kinova-money">
-                            Spent {formatMoney(group.totalExpense)}
+                          <span className="shrink-0 text-[11px] font-semibold text-muted-foreground kinova-money">
+                            {formatMoney(group.totalExpense)}
                           </span>
                         )}
                       </div>
