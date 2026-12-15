@@ -12,6 +12,7 @@ export const DEFAULT_MONTHLY_HEADERS = [
 export const RECURRING_HEADERS = [
   'Id', 'Name', 'Category', 'SubCategory', 'DayOfMonth',
   'Amount', 'Currency', 'EffectiveFrom', 'AutoRecord', 'LastAutoRecordedMonth', 'Notes', 'History',
+  'ScheduleType', 'StartDate',
 ];
 
 export const INSTALLMENTS_HEADERS = [
@@ -2140,7 +2141,7 @@ export async function executeUserGoogleAction(
     const raw = saveParams.commitments || saveParams.rowData || [];
     const list = Array.isArray(raw) ? raw : typeof raw === 'string' ? JSON.parse(raw) : [];
     await googleApiFetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(`'Recurring'!A1:L500`)}:clear`,
+      `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values/${encodeURIComponent(`'Recurring'!A1:N500`)}:clear`,
       accessToken,
       { method: 'POST', body: JSON.stringify({}) }
     );
@@ -2159,6 +2160,8 @@ export async function executeUserGoogleAction(
         item.lastAutoRecordedMonth || '',
         item.notes || '',
         JSON.stringify(item.history || [{ effectiveFrom: item.effectiveFrom || '2026-01', amount: item.amount || 0 }]),
+        item.scheduleType || 'monthly',
+        item.startDate || '',
       ]),
     ];
     await googleApiFetch(
@@ -3104,6 +3107,8 @@ export async function executeUserGoogleAction(
           lastAutoRecordedMonth: row.LastAutoRecordedMonth ? String(row.LastAutoRecordedMonth) : undefined,
           notes: row.Notes ? String(row.Notes) : undefined,
           history,
+          scheduleType: String(row.ScheduleType || 'monthly'),
+          startDate: row.StartDate ? String(row.StartDate) : undefined,
         });
       }
       return wrap(list);

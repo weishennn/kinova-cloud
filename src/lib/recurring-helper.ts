@@ -1,8 +1,13 @@
 import { addUnifiedRow } from '@/hooks/useSheets';
-import { getLocalMonthString, getDaysInMonth } from './date-helper';
+import { getLocalDateString, getLocalMonthString, getDaysInMonth } from './date-helper';
 import { saveSettingWithCloudSync } from './cloud-settings-sync';
 import { normalizeToCanonicalCategory } from './canonical-categories';
 import { isRecordTombstoned } from './data-integrity';
+import {
+  getCommitmentDueDatesInMonth as getScheduleDueDatesInMonth,
+  isCommitmentDueOnDate,
+  type CommitmentScheduleType,
+} from './commitment-schedule';
 
 export interface CommitmentRateHistory {
   effectiveFrom: string; // 'YYYY-MM'
@@ -15,6 +20,8 @@ export interface RecurringCommitment {
   category: string;
   subCategory?: string;
   dayOfMonth: number; // 1 to 31
+  scheduleType?: CommitmentScheduleType;
+  startDate?: string; // First charge date for every-30-day schedules
   amount: number; // current/base amount
   effectiveFrom: string; // 'YYYY-MM'
   history: CommitmentRateHistory[];
@@ -50,18 +57,25 @@ export const RECURRING_STORAGE_KEY = 'cashflow_recurring_commitments';
  * Returns the earliest 'YYYY-MM' month in which a recurring commitment is scheduled to start.
  */
 export function getCommitmentEarliestEffectiveMonth(
-  commitment: Pick<RecurringCommitment, 'effectiveFrom' | 'history'>
+  commitment: Pick<RecurringCommitment, 'effectiveFrom' | 'history' | 'scheduleType' | 'startDate'>
 ): string | null {
   const validHistoryMonths = Array.isArray(commitment?.history)
     ? commitment.history
         .map((h) => (typeof h?.effectiveFrom === 'string' ? h.effectiveFrom.slice(0, 7) : ''))
         .filter((m) => /^\d{4}-\d{2}$/.test(m))
     : [];
-  if (validHistoryMonths.length > 0) {
-    return validHistoryMonths.sort()[0];
-  }
+  const historyStart = validHistoryMonths.length > 0
+    ? validHistoryMonths.sort()[0]
+    : '';
   const fallback = typeof commitment?.effectiveFrom === 'string' ? commitment.effectiveFrom.slice(0, 7) : '';
-  return /^\d{4}-\d{2}$/.test(fallback) ? fallback : null;
+  const effectiveStart = historyStart || (/^\d{4}-\d{2}$/.test(fallback) ? fallback : '');
+  const scheduleStart = commitment?.scheduleType === 'every_30_days' &&
+    typeof commitment.startDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(commitment.startDate)
+    ? commitment.startDate.slice(0, 7)
+    : '';
+  const starts = [effectiveStart, scheduleStart].filter(Boolean).sort();
+  return starts.length > 0 ? starts[starts.length - 1] : null;
 }
 
 /**
@@ -69,12 +83,20 @@ export function getCommitmentEarliestEffectiveMonth(
  * Commitments scheduled starting in a future month are excluded from earlier months.
  */
 export function isCommitmentActiveInMonth(
-  commitment: Pick<RecurringCommitment, 'effectiveFrom' | 'history'>,
+  commitment: Pick<RecurringCommitment, 'effectiveFrom' | 'history' | 'scheduleType' | 'startDate'>,
   monthStr: string
 ): boolean {
   if (!/^\d{4}-\d{2}$/.test(monthStr)) return true;
   const earliest = getCommitmentEarliestEffectiveMonth(commitment);
   return !earliest || monthStr >= earliest;
+}
+
+export function getCommitmentDueDatesInMonth(
+  commitment: Pick<RecurringCommitment, 'scheduleType' | 'startDate' | 'dayOfMonth' | 'effectiveFrom' | 'history'>,
+  monthStr: string
+): string[] {
+  if (!isCommitmentActiveInMonth(commitment, monthStr)) return [];
+  return getScheduleDueDatesInMonth(commitment, monthStr);
 }
 
 /**
@@ -189,21 +211,65 @@ export function updateCommitmentRate(
 export function isTransactionMatchingCommitment(
   tx: RecurringTransactionLike | null | undefined,
   commitment: RecurringCommitment,
-  monthStr: string
+  monthStr: string,
+  dueDate?: string
 ): boolean {
   if (!tx || !commitment) return false;
   const rawType = String(tx.type || tx.Type || '').toLowerCase();
   if (rawType && rawType !== 'expense') return false;
 
   const txDate = String(tx.date || tx.Date || '');
-  if (!txDate.startsWith(monthStr)) return false;
-
-  // 1. Explicit ID tag in notes or deterministic recurring ID takes absolute precedence
   const notes = String(tx.notes || tx.Notes || '');
   const txId = String(tx.id || tx.Id || '');
   const sanitizedCommitmentId = commitment.id
     ? String(commitment.id).replace(/[^A-Za-z0-9_-]/g, '_')
     : '';
+  if (commitment.scheduleType === 'every_30_days') {
+    const hasCommitmentTag = Boolean(
+      commitment.id && notes.includes('[Recurring:' + commitment.id + ']')
+    );
+    const hasCommitmentId = Boolean(
+      commitment.id &&
+      (txId.startsWith('tx_rec_' + commitment.id + '_') ||
+        txId.startsWith('tx_rec_' + sanitizedCommitmentId + '_'))
+    );
+    const dueDateInNotes = hasCommitmentTag
+      ? notes.match(/\[Due:(\d{4}-\d{2}-\d{2})\]/)?.[1] || ''
+      : '';
+    const idDueDateMatch = hasCommitmentId ? txId.match(/_(\d{4}-\d{2}-\d{2})$/) : null;
+    const recordedDueDate = dueDateInNotes || idDueDateMatch?.[1] || '';
+    const targetDueDate = dueDate || recordedDueDate;
+
+    if (targetDueDate) {
+      if (
+        !isCommitmentDueOnDate(commitment, targetDueDate) ||
+        targetDueDate.slice(0, 7) !== monthStr
+      ) {
+        return false;
+      }
+      if (
+        (dueDateInNotes && dueDateInNotes !== targetDueDate) ||
+        (idDueDateMatch?.[1] && idDueDateMatch[1] !== targetDueDate)
+      ) {
+        return false;
+      }
+      if (hasCommitmentTag && recordedDueDate === targetDueDate) return true;
+      if (
+        commitment.id &&
+        (txId === 'tx_rec_' + commitment.id + '_' + targetDueDate ||
+          txId === 'tx_rec_' + sanitizedCommitmentId + '_' + targetDueDate)
+      ) {
+        return true;
+      }
+      if (txDate !== targetDueDate) return false;
+    } else if (!txDate.startsWith(monthStr) || !isCommitmentDueOnDate(commitment, txDate)) {
+      return false;
+    }
+  } else if (!txDate.startsWith(monthStr)) {
+    return false;
+  }
+
+  // 1. Explicit ID tag in notes or deterministic recurring ID takes absolute precedence
   if (
     notes.includes(`[Recurring:${commitment.id}]`) ||
     (commitment.id &&
@@ -266,10 +332,67 @@ export async function checkAndAutoRecordCommitments(
 
   const updatedList = [...commitments];
   let hasChanges = false;
+  const todayStr = getLocalDateString();
 
   for (let i = 0; i < updatedList.length; i++) {
     const c = updatedList[i];
     if (!c.autoRecord || !isCommitmentActiveInMonth(c, currentMonthStr)) continue;
+
+    if (c.scheduleType === 'every_30_days') {
+      const dueDates = getCommitmentDueDatesInMonth(c, currentMonthStr)
+        .filter((dueDate) => dueDate <= todayStr);
+      for (const recordDate of dueDates) {
+        const rateForDueDate = getCommitmentRateForMonth(c, recordDate.slice(0, 7));
+        if (rateForDueDate <= 0) continue;
+        if (transactions.some((t) => isTransactionMatchingCommitment(t, c, currentMonthStr, recordDate))) {
+          continue;
+        }
+
+        const safeId = String(c.id).replace(/[^A-Za-z0-9_-]/g, '_');
+        const txId = 'tx_rec_' + safeId + '_' + recordDate;
+        if (isRecordTombstoned(txId)) continue;
+
+        const notes = '[Recurring:' + c.id + '] [Due:' + recordDate + '] Every 30 days';
+        const rowData: Record<string, unknown> = {
+          Id: txId,
+          id: txId,
+          Date: recordDate,
+          date: recordDate,
+          Type: 'Expense',
+          type: 'expense',
+          Category: c.category,
+          category: c.category,
+          SubCategory: c.subCategory || 'Recurring Commitment',
+          subCategory: c.subCategory || 'Recurring Commitment',
+          Description: c.name,
+          description: c.name,
+          Amount: rateForDueDate,
+          amount: rateForDueDate,
+          Currency: 'MYR',
+          currency: 'MYR',
+          TripTag: '',
+          tripTag: '',
+          ReceiptUrl: '',
+          receiptUrl: '',
+          Notes: notes,
+          notes,
+          _month: recordDate.slice(0, 7),
+          _rowIndex: 2,
+        };
+
+        try {
+          const recordMonth = recordDate.slice(0, 7);
+          await addUnifiedRow(recordMonth, rowData);
+          options?.onRowAdded?.(recordMonth, rowData);
+          updatedList[i] = { ...updatedList[i], lastAutoRecordedMonth: currentMonthStr };
+          hasChanges = true;
+          onRecordSuccess(c.name, rateForDueDate, recordDate);
+        } catch (err) {
+          console.error('Failed to auto-record commitment ' + c.name, err);
+        }
+      }
+      continue;
+    }
 
     // Calculate effective due day for current month (clamps 31st to 30th in Sept/Apr/Jun/Nov, 28th/29th in Feb)
     const daysInMonth = getDaysInMonth(currentYear, currentMonthNum);

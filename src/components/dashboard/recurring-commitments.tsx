@@ -21,11 +21,17 @@ import {
   getCommitmentRateForMonth,
   getCommitmentEarliestEffectiveMonth,
   isCommitmentActiveInMonth,
+  getCommitmentDueDatesInMonth,
   updateCommitmentRate,
   isTransactionMatchingCommitment
 } from '@/lib/recurring-helper';
 import { confirmAction } from '@/stores/confirm-dialog-store';
 import { getDaysInMonth, getLocalDateString } from '@/lib/date-helper';
+import {
+  getNextCommitmentDueDateOnOrAfter,
+  isValidCommitmentStartDate,
+  type CommitmentScheduleType,
+} from '@/lib/commitment-schedule';
 import { SETTINGS_UPDATED_EVENT } from '@/lib/cloud-settings-sync';
 import { CockpitModalHeader } from '@/components/money-cockpit/cockpit-modal';
 import { MoneyCalculator } from '@/components/shared/money-calculator';
@@ -72,6 +78,8 @@ export function RecurringCommitments() {
   const [formCategory, setFormCategory] = useState('Insurance');
   const [formAmount, setFormAmount] = useState('');
   const [formDay, setFormDay] = useState<number | string>(20);
+  const [formScheduleType, setFormScheduleType] = useState<CommitmentScheduleType>('monthly');
+  const [formStartDate, setFormStartDate] = useState(getLocalDateString());
   const [formEffectiveMonth, setFormEffectiveMonth] = useState('');
   const [formAutoRecord, setFormAutoRecord] = useState(false);
 
@@ -103,11 +111,12 @@ export function RecurringCommitments() {
   // Financial writes are never triggered merely by opening the page. The
   // project guide requires an explicit user action before recording data.
 
-  // Total monthly commitment sum for this month (excluding future-scheduled commitments)
+  // Sum the charges scheduled inside the selected calendar month.
   const totalMonthlyCommitments = useMemo(() => {
     return commitments.reduce((sum, c) => {
       if (!isCommitmentActiveInMonth(c, currentMonthStr)) return sum;
-      return sum + getCommitmentRateForMonth(c, currentMonthStr);
+      const dueCount = getCommitmentDueDatesInMonth(c, currentMonthStr).length;
+      return sum + getCommitmentRateForMonth(c, currentMonthStr) * dueCount;
     }, 0);
   }, [commitments, currentMonthStr]);
 
@@ -117,6 +126,8 @@ export function RecurringCommitments() {
     setFormCategory('Parents');
     setFormAmount('');
     setFormDay(1);
+    setFormScheduleType('monthly');
+    setFormStartDate(getLocalDateString());
     setFormEffectiveMonth(currentMonthStr);
     setFormAutoRecord(false);
     setIsModalOpen(true);
@@ -128,6 +139,8 @@ export function RecurringCommitments() {
     setFormCategory(item.category);
     setFormAmount(getCommitmentRateForMonth(item, currentMonthStr).toString());
     setFormDay(item.dayOfMonth);
+    setFormScheduleType(item.scheduleType || 'monthly');
+    setFormStartDate(item.startDate || getLocalDateString());
     setFormEffectiveMonth(currentMonthStr);
     setFormAutoRecord(item.autoRecord !== false);
     setIsModalOpen(true);
@@ -164,6 +177,13 @@ export function RecurringCommitments() {
 
     const effectiveMonth = formEffectiveMonth || currentMonthStr;
     const normalizedDay = Math.min(31, Math.max(1, parseInt(String(formDay), 10) || 1));
+    if (formScheduleType === 'every_30_days' && !isValidCommitmentStartDate(formStartDate)) {
+      toast.error('Please choose a valid first charge date');
+      return;
+    }
+    const scheduleFields = formScheduleType === 'every_30_days'
+      ? { scheduleType: formScheduleType, startDate: formStartDate }
+      : { scheduleType: formScheduleType, startDate: undefined };
 
     if (editingItem) {
       // Update existing item while preserving historical rates!
@@ -175,6 +195,7 @@ export function RecurringCommitments() {
             name: formName.trim(),
             category: formCategory,
             dayOfMonth: normalizedDay,
+            ...scheduleFields,
             autoRecord: formAutoRecord,
           };
         }
@@ -191,6 +212,7 @@ export function RecurringCommitments() {
         name: formName.trim(),
         category: formCategory,
         dayOfMonth: normalizedDay,
+        ...scheduleFields,
         amount: parsedAmount,
         effectiveFrom: effectiveMonth,
         history: [{ effectiveFrom: effectiveMonth, amount: parsedAmount }],
@@ -230,13 +252,22 @@ export function RecurringCommitments() {
   }, [mounted, transactions, currentMonthStr]);
 
   // Manual 1-click recording (for early payment or manual trigger)
-  const handleManualRecord = (commitment: RecurringCommitment, e?: React.MouseEvent<HTMLButtonElement>) => {
+  const handleManualRecord = (
+    commitment: RecurringCommitment,
+    dueDate?: string,
+    e?: React.MouseEvent<HTMLButtonElement>
+  ) => {
     e?.preventDefault();
     e?.stopPropagation();
 
-    // Prevent duplicate recording if already present in this month
+    const isThirtyDaySchedule = commitment.scheduleType === 'every_30_days';
     const existing = transactions.find(t =>
-      isTransactionMatchingCommitment(t, commitment, currentMonthStr)
+      isTransactionMatchingCommitment(
+        t,
+        commitment,
+        currentMonthStr,
+        isThirtyDaySchedule ? dueDate : undefined
+      )
     );
 
     if (existing) {
@@ -255,14 +286,19 @@ export function RecurringCommitments() {
 
     const rate = getCommitmentRateForMonth(commitment, currentMonthStr);
     const todayStr = getLocalDateString();
-    // Record on today's actual date (e.g. 5th) if in the current month, allowing accurate late/early payments
-    const recordDate = todayStr.startsWith(currentMonthStr)
-      ? todayStr
-      : `${currentMonthStr}-${String(commitment.dayOfMonth).padStart(2, '0')}`;
-
-    const txId = `tx_rec_${String(commitment.id).replace(/[^A-Za-z0-9_-]/g, '_')}_${currentMonthStr}`;
-    const subCat = commitment.subCategory || 'Monthly Commitment';
-    const notesStr = `[Recurring:${commitment.id}] Monthly recurring commitment (Due ${commitment.dayOfMonth}th)`;
+    const recordDate = isThirtyDaySchedule
+      ? (todayStr.startsWith(currentMonthStr) ? todayStr : (dueDate || todayStr))
+      : (todayStr.startsWith(currentMonthStr)
+        ? todayStr
+        : currentMonthStr + '-' + String(commitment.dayOfMonth).padStart(2, '0'));
+    const sanitizedId = String(commitment.id).replace(/[^A-Za-z0-9_-]/g, '_');
+    const txId = isThirtyDaySchedule
+      ? 'tx_rec_' + sanitizedId + '_' + dueDate
+      : 'tx_rec_' + sanitizedId + '_' + currentMonthStr;
+    const subCat = commitment.subCategory || (isThirtyDaySchedule ? 'Recurring Commitment' : 'Monthly Commitment');
+    const notesStr = isThirtyDaySchedule
+      ? '[Recurring:' + commitment.id + '] [Due:' + dueDate + '] Every 30 days'
+      : '[Recurring:' + commitment.id + '] Monthly recurring commitment (Due ' + commitment.dayOfMonth + 'th)';
 
     const optimisticRow = {
       Id: txId,
@@ -356,7 +392,7 @@ export function RecurringCommitments() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base font-semibold text-foreground tracking-tight">
-              Monthly Recurring Commitments
+              Recurring Commitments
             </h3>
             <span className="text-[11px] px-2.5 py-0.5 rounded-full font-semibold shrink-0" style={{ backgroundColor: 'var(--surface-spotlight)', color: 'var(--volt)' }}>
               Auto-Record Active
@@ -369,7 +405,7 @@ export function RecurringCommitments() {
 
         <div className="flex flex-wrap items-center justify-between gap-2.5 w-full sm:w-auto">
           <div className="sm:text-right">
-            <span className="text-[11px] text-muted-foreground block">Monthly Total</span>
+            <span className="text-[11px] text-muted-foreground block">This Month's Total</span>
             <span className="text-sm font-bold text-foreground num-hero whitespace-nowrap kinova-money">
               RM{'\u00A0'}{totalMonthlyCommitments.toFixed(2)}
             </span>
@@ -395,19 +431,40 @@ export function RecurringCommitments() {
           const iconConfig = CATEGORY_ICONS[item.category] || { icon: Shield, color: 'text-emerald-800 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20' };
           const IconComponent = iconConfig.icon;
 
-          // Check if recorded for this month
-          const matchedTx = transactions.find(t =>
-            isTransactionMatchingCommitment(t, item, currentMonthStr)
+          const isThirtyDaySchedule = item.scheduleType === 'every_30_days';
+          const monthDueDates = getCommitmentDueDatesInMonth(item, currentMonthStr);
+          const pendingDueDates = monthDueDates.filter((dueDate) =>
+            !transactions.some((t) =>
+              isTransactionMatchingCommitment(t, item, currentMonthStr, isThirtyDaySchedule ? dueDate : undefined)
+            )
           );
-
+          const matchedTx = isThirtyDaySchedule
+            ? undefined
+            : transactions.find(t => isTransactionMatchingCommitment(t, item, currentMonthStr));
           const daysInCurrentMonth = getDaysInMonth(currentYear, currentMonthNum);
           const effectiveDueDay = Math.min(item.dayOfMonth, daysInCurrentMonth);
-          const isRecorded = !!matchedTx;
+          const nextMonthFirstDate = new Date(Date.UTC(currentYear, currentMonthNum, 1))
+            .toISOString()
+            .slice(0, 10);
+          const nextCycleDate = isThirtyDaySchedule
+            ? getNextCommitmentDueDateOnOrAfter(item, nextMonthFirstDate)
+            : null;
+          const nextUnrecordedDueDate = pendingDueDates[0] || null;
+          const isRecorded = isThirtyDaySchedule
+            ? monthDueDates.length > 0 && pendingDueDates.length === 0
+            : !!matchedTx;
           const isPastMonth = currentMonthStr < realCurrentMonthStr;
           const isFutureMonth = currentMonthStr > realCurrentMonthStr;
-          const isDueOrPast =
-            !isScheduledFuture &&
-            (isPastMonth || (!isFutureMonth && currentDay >= effectiveDueDay));
+          const isDueOrPast = isThirtyDaySchedule
+            ? Boolean(
+                !isScheduledFuture &&
+                nextUnrecordedDueDate &&
+                (isPastMonth || (!isFutureMonth && nextUnrecordedDueDate <= getLocalDateString()))
+              )
+            : !isScheduledFuture && (isPastMonth || (!isFutureMonth && currentDay >= effectiveDueDay));
+          const canRecord = isThirtyDaySchedule
+            ? Boolean(nextUnrecordedDueDate)
+            : !isRecorded;
 
           // Check if future scheduled change exists
           const futureRateChange = !isScheduledFuture ? item.history?.find(h => h.effectiveFrom > currentMonthStr) : undefined;
@@ -436,11 +493,11 @@ export function RecurringCommitments() {
                     <h4 className="text-sm font-bold text-slate-950 dark:text-white flex items-center gap-1.5 min-w-0">
                       <span className="truncate">{item.name}</span>
                       <span className="text-[10px] px-1.5 py-0.5 rounded-lg font-mono text-slate-700 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700/50 shrink-0 whitespace-nowrap">
-                        {item.dayOfMonth}th
+                        {isThirtyDaySchedule ? '30 days' : item.dayOfMonth + 'th'}
                       </span>
                     </h4>
                     <span className="text-xs text-slate-600 dark:text-zinc-400 block font-mono font-semibold whitespace-nowrap tabular-nums mt-0.5">
-                      RM{'\u00A0'}{currentRate.toFixed(2)} / month
+                      RM{'\u00A0'}{currentRate.toFixed(2)} / {isThirtyDaySchedule ? '30 days' : 'month'}
                     </span>
                   </div>
                 </div>
@@ -468,7 +525,34 @@ export function RecurringCommitments() {
               {/* Status and Action Row */}
               <div className="mt-3 pt-3 border-t border-[var(--hairline)] flex flex-wrap items-center justify-between gap-2 min-w-0">
                 <div className="text-xs min-w-0 flex-1">
-                  {isRecorded ? (
+                  {isThirtyDaySchedule ? (
+                    isScheduledFuture ? (
+                      <span className="text-emerald-700 dark:text-emerald-300 font-medium flex items-center gap-1.5">
+                        <Calendar className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                        <span>Starts {item.startDate || earliestEffective} · Every 30 days</span>
+                      </span>
+                    ) : isRecorded ? (
+                      <span className="text-emerald-800 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Recorded {monthDueDates.length} charge{monthDueDates.length === 1 ? '' : 's'} this month</span>
+                      </span>
+                    ) : monthDueDates.length === 0 ? (
+                      <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
+                        <Calendar className="h-4 w-4 shrink-0" />
+                        <span>No charge this month · Next due {nextCycleDate || 'not scheduled'}</span>
+                      </span>
+                    ) : isDueOrPast ? (
+                      <span className="text-amber-800 dark:text-amber-400 font-semibold flex items-center gap-1.5">
+                        <Clock className="h-4 w-4" />
+                        <span>Due on {nextUnrecordedDueDate} · Pending</span>
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
+                        <Calendar className="h-4 w-4 shrink-0" />
+                        <span>Next due {nextUnrecordedDueDate}</span>
+                      </span>
+                    )
+                  ) : isRecorded ? (
                     <span className="text-emerald-800 dark:text-emerald-400 font-semibold flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4" />
                       <span>Recorded for {currentMonthStr}</span>
@@ -502,10 +586,10 @@ export function RecurringCommitments() {
                   )}
                 </div>
 
-                {!isRecorded && !isScheduledFuture && (
+                {canRecord && !isScheduledFuture && (
                   <button
                     type="button"
-                    onClick={(e) => handleManualRecord(item, e)}
+                    onClick={(e) => handleManualRecord(item, nextUnrecordedDueDate || undefined, e)}
                     disabled={isSubmitting}
                     className="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-800 dark:text-zinc-200 text-xs font-semibold border border-slate-300 dark:border-zinc-700/50 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                   >
@@ -544,7 +628,7 @@ export function RecurringCommitments() {
                 <CockpitModalHeader
                   title={editingItem ? `Edit ${editingItem.name}` : 'Add a commitment'}
                   titleId="recurring-commitment-dialog-title"
-                  description="Set the amount, category, and monthly due date."
+                  description="Choose an amount and when this commitment repeats."
                   descriptionId="recurring-commitment-dialog-description"
                   icon={<Calendar size={20} />}
                   onClose={() => setIsModalOpen(false)}
@@ -565,7 +649,7 @@ export function RecurringCommitments() {
                   />
                 </div>
 
-                {/* Category & Day Grid */}
+                {/* Category & Schedule Grid */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Category</label>
@@ -581,6 +665,34 @@ export function RecurringCommitments() {
                   </div>
 
                   <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Repeat Schedule</label>
+                    <select
+                      value={formScheduleType}
+                      onChange={(e) => setFormScheduleType(e.target.value as CommitmentScheduleType)}
+                      className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/60 p-3 text-xs text-slate-950 dark:text-white outline-none focus:border-emerald-500"
+                    >
+                      <option value="monthly">Monthly on a specific date</option>
+                      <option value="every_30_days">Every 30 days</option>
+                    </select>
+                  </div>
+                </div>
+
+                {formScheduleType === 'every_30_days' ? (
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">First Charge Date</label>
+                    <input
+                      type="date"
+                      required
+                      value={formStartDate}
+                      onChange={(e) => setFormStartDate(e.target.value)}
+                      className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/60 p-3 text-xs text-slate-950 dark:text-white font-mono outline-none focus:border-emerald-500"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      The next charge is scheduled exactly 30 days after this date.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-1.5">
                     <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Due Day (1-31)</label>
                     <input
                       type="number"
@@ -593,11 +705,13 @@ export function RecurringCommitments() {
                       className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-900/60 p-3 text-xs text-slate-950 dark:text-white font-mono outline-none focus:border-emerald-500"
                     />
                   </div>
-                </div>
+                )}
 
                 {/* Amount */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">Monthly Amount (RM)</label>
+                  <label className="text-xs font-medium text-slate-600 dark:text-zinc-400">
+                    {formScheduleType === 'every_30_days' ? 'Amount per 30 days (RM)' : 'Monthly Amount (RM)'}
+                  </label>
                   <input
                     type="number"
                     step="0.01"
@@ -671,7 +785,9 @@ export function RecurringCommitments() {
                   <div className="text-xs text-left">
                     <span className="font-semibold text-foreground block">Auto-record on due day</span>
                     <span className="text-[11px] text-muted-foreground block">
-                      Automatically writes to your Google Sheet on the {formDay}th of each month
+                      {formScheduleType === 'every_30_days'
+                        ? 'Automatically records on the first charge date and every 30 days after.'
+                        : 'Automatically writes to your Google Sheet on the ' + formDay + 'th of each month.'}
                     </span>
                   </div>
                 </label>

@@ -42,6 +42,7 @@ import { getAmountInBaseCurrency } from '@/lib/currency';
 import {
   isTransactionMatchingCommitment,
   getCommitmentRateForMonth,
+  getCommitmentDueDatesInMonth,
   getSavedCommitments,
   isCommitmentActiveInMonth,
   type RecurringCommitment,
@@ -75,6 +76,7 @@ type CalendarViewMode = 'grid' | 'feed';
 
 interface DayRecurringEntry {
   commitment: RecurringCommitment;
+  dueDate: string;
   amount: number;
   isPaid: boolean;
 }
@@ -262,16 +264,18 @@ export function ClaimsCalendar({ transactions, invoices = [], onOpenRangeDownloa
     const saved = getSavedCommitments();
     saved.forEach((item) => {
       if (!isCommitmentActiveInMonth(item, currentMonthKey)) return;
-      const rawDay = Number(item.dayOfMonth);
-      if (!Number.isFinite(rawDay) || rawDay < 1) return;
-      const clampedDay = Math.min(rawDay, daysInMonth);
+      const dueDates = getCommitmentDueDatesInMonth(item, currentMonthKey);
       const amount = getCommitmentRateForMonth(item, currentMonthKey);
-      const isPaid = monthTransactions.some((tx) =>
-        isTransactionMatchingCommitment(tx, item, currentMonthKey)
-      );
-      const existing = map.get(clampedDay) || [];
-      existing.push({ commitment: item, amount, isPaid });
-      map.set(clampedDay, existing);
+      dueDates.forEach((dueDate) => {
+        const dueDay = Number(dueDate.slice(8, 10));
+        if (!Number.isFinite(dueDay) || dueDay < 1 || dueDay > daysInMonth) return;
+        const isPaid = monthTransactions.some((tx) =>
+          isTransactionMatchingCommitment(tx, item, currentMonthKey, dueDate)
+        );
+        const existing = map.get(dueDay) || [];
+        existing.push({ commitment: item, dueDate, amount, isPaid });
+        map.set(dueDay, existing);
+      });
     });
     return map;
   }, [currentMonthKey, daysInMonth, monthTransactions, commitmentsTick]);
@@ -584,9 +588,9 @@ export function ClaimsCalendar({ transactions, invoices = [], onOpenRangeDownloa
             <span>Day {dateObj.getDate()}</span>
           </div>
           <div className="space-y-1.5">
-            {dayInfo.recurringBills.map(({ commitment, amount, isPaid }) => (
+            {dayInfo.recurringBills.map(({ commitment, dueDate, amount, isPaid }) => (
               <div
-                key={commitment.id}
+                key={commitment.id + '-' + dueDate}
                 className="flex items-center justify-between gap-2 rounded-xl bg-[var(--card)]/90 border border-[var(--hairline)] px-3 py-2"
               >
                 <div className="min-w-0">
@@ -618,6 +622,8 @@ export function ClaimsCalendar({ transactions, invoices = [], onOpenRangeDownloa
                           description: commitment.name,
                           Amount: amount,
                           amount,
+                          Notes: '[Recurring:' + commitment.id + '] [Due:' + dueDate + ']',
+                          notes: '[Recurring:' + commitment.id + '] [Due:' + dueDate + ']',
                         });
                         setQuickAddOpen(true);
                       }}
@@ -1432,7 +1438,7 @@ export function ClaimsCalendar({ transactions, invoices = [], onOpenRangeDownloa
                   <div className="space-y-1.5">
                     {summary.recurringBills.map((bill) => (
                       <div
-                        key={bill.commitment.id}
+                        key={bill.commitment.id + '-' + bill.dueDate}
                         className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-xl bg-[var(--amber)]/[0.07] border border-[var(--amber)]/25"
                       >
                         <span className="inline-flex items-center gap-1.5 font-medium text-foreground truncate">

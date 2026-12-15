@@ -2,6 +2,10 @@ import { getLocalDateString, getDaysInMonth, parseLocalDate, getTransactionRecor
 import { getAmountInBaseCurrency } from './currency.ts';
 import { CANONICAL_EXPENSE_CATEGORIES } from './canonical-categories.ts';
 import {
+  isCommitmentDueOnDate,
+  type CommitmentScheduleType,
+} from './commitment-schedule.ts';
+import {
   isLumpSumExpense,
   isTripQuarantinedExpense,
   isDividendOrDistributionTransaction,
@@ -15,6 +19,8 @@ export interface RecurringCommitmentItem {
   category: string;
   subCategory?: string;
   dayOfMonth: number;
+  scheduleType?: CommitmentScheduleType;
+  startDate?: string;
   amount: number;
   effectiveFrom?: string;
   history?: Array<{ effectiveFrom?: string; amount?: number }>;
@@ -41,7 +47,16 @@ function isRecurringActiveInMonth(comm: RecurringCommitmentItem, monthStr: strin
         .filter((m) => /^\d{4}-\d{2}$/.test(m))
     : [];
   const fallback = typeof comm?.effectiveFrom === 'string' ? comm.effectiveFrom.slice(0, 7) : '';
-  const earliest = validHistory.length > 0 ? validHistory.sort()[0] : (/^\d{4}-\d{2}$/.test(fallback) ? fallback : '');
+  const effectiveStart = validHistory.length > 0
+    ? validHistory.sort()[0]
+    : (/^\d{4}-\d{2}$/.test(fallback) ? fallback : '');
+  const scheduleStart =
+    comm.scheduleType === 'every_30_days' &&
+    typeof comm.startDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(comm.startDate)
+      ? comm.startDate.slice(0, 7)
+      : '';
+  const earliest = [effectiveStart, scheduleStart].filter(Boolean).sort().pop() || '';
   return !earliest || monthStr >= earliest;
 }
 
@@ -353,7 +368,11 @@ export function calculateFinancialHealthScore(params: {
 
   const fixedMonthlyBurn =
     commitments.reduce(
-      (s, c) => s + (isRecurringActiveInMonth(c, currentMonthStr) ? getRecurringAmountForMonth(c, currentMonthStr) : 0),
+      (s, c) => {
+        if (!isRecurringActiveInMonth(c, currentMonthStr)) return s;
+        const intervalAmount = getRecurringAmountForMonth(c, currentMonthStr);
+        return s + (c.scheduleType === 'every_30_days' ? intervalAmount * (365 / 360) : intervalAmount);
+      },
       0
     ) +
     installments.reduce((s, i) => s + getActiveInstallmentMonthlyMyr(i, currentMonthStr), 0);
@@ -704,7 +723,11 @@ export function predictCashflowTrajectory(params: {
 
   const totalMonthlyFixed =
     commitments.reduce(
-      (s, c) => s + (isRecurringActiveInMonth(c, currentMonthStr) ? getRecurringAmountForMonth(c, currentMonthStr) : 0),
+      (s, c) => {
+        if (!isRecurringActiveInMonth(c, currentMonthStr)) return s;
+        const intervalAmount = getRecurringAmountForMonth(c, currentMonthStr);
+        return s + (c.scheduleType === 'every_30_days' ? intervalAmount * (365 / 360) : intervalAmount);
+      },
       0
     ) +
     installments.reduce((s, i) => s + getActiveInstallmentMonthlyMyr(i, currentMonthStr), 0);
@@ -745,7 +768,7 @@ export function predictCashflowTrajectory(params: {
     for (const comm of commitments) {
       if (!isRecurringActiveInMonth(comm, curMonthStr)) continue;
       const commAmt = getRecurringAmountForMonth(comm, curMonthStr);
-      if (comm.dayOfMonth === dayOfMonth && commAmt > 0) {
+      if (isCommitmentDueOnDate(comm, curDateStr) && commAmt > 0) {
         dayOutflow += commAmt;
         noteItems.push(`${comm.name}: -${commAmt.toFixed(2)}`);
       }

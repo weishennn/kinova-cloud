@@ -2,6 +2,10 @@ import { getAmountInBaseCurrency } from './currency.ts';
 import { getLocalDateString, parseLocalDate } from './date-helper.ts';
 import { CANONICAL_EXPENSE_CATEGORIES, normalizeToCanonicalCategory } from './canonical-categories.ts';
 import { getUserMoneyProfile } from './user-money-profile.ts';
+import {
+  getCommitmentDueDatesInMonth as getScheduleDueDatesInMonth,
+  type CommitmentScheduleType,
+} from './commitment-schedule.ts';
 
 export interface CategoryBudgetCap {
   category: string;
@@ -741,6 +745,8 @@ interface StoredRecurringLike {
   category?: string;
   amount?: number;
   dayOfMonth?: number;
+  scheduleType?: CommitmentScheduleType;
+  startDate?: string;
   effectiveFrom?: string;
   history?: Array<{ effectiveFrom: string; amount: number }>;
 }
@@ -833,8 +839,16 @@ export function getCategoryCommitmentBreakdown(
             typeof item?.effectiveFrom === 'string' && /^\d{4}-\d{2}$/.test(item.effectiveFrom.slice(0, 7))
               ? item.effectiveFrom.slice(0, 7)
               : '';
-          const earliestEffective =
-            validHistoryMonths.length > 0 ? validHistoryMonths.sort()[0] : fallbackEffective;
+          const effectiveStart = validHistoryMonths.length > 0
+            ? validHistoryMonths.sort()[0]
+            : fallbackEffective;
+          const scheduleStart =
+            item?.scheduleType === 'every_30_days' &&
+            typeof item.startDate === 'string' &&
+            /^\d{4}-\d{2}-\d{2}$/.test(item.startDate)
+              ? item.startDate.slice(0, 7)
+              : '';
+          const earliestEffective = [effectiveStart, scheduleStart].filter(Boolean).sort().pop() || '';
           if (earliestEffective && targetMonthPrefix < earliestEffective) {
             continue;
           }
@@ -847,9 +861,69 @@ export function getCategoryCommitmentBreakdown(
           }
           if (amt <= 0) continue;
 
+          const dueDates = getScheduleDueDatesInMonth(item, targetMonthPrefix);
+          if (dueDates.length === 0) continue;
+
           const cat = normalizeToCanonicalCategory(item?.category || 'Housing & Bills', 'Expense', item?.name);
           const name = (item?.name || '').trim();
           const sanitizedRecId = item?.id ? String(item.id).replace(/[^A-Za-z0-9_-]/g, '_') : '';
+
+          if (item?.scheduleType === 'every_30_days') {
+            totalCommittedByCategory.set(cat, (totalCommittedByCategory.get(cat) || 0) + amt * dueDates.length);
+            if (skipReserve) continue;
+
+            const nameLower = name.toLowerCase();
+            const unpaidDueDates = dueDates.filter((dueDate) => {
+              const isPaidForDueDate = monthExpenses.some((tx) => {
+                const notes = String(tx.notes || '');
+                const txId = String(tx.id || '');
+                const notedDueDate = notes.match(/\[Due:(\d{4}-\d{2}-\d{2})\]/)?.[1] || '';
+                if (
+                  item?.id &&
+                  notes.includes('[Recurring:' + item.id + ']') &&
+                  notedDueDate === dueDate
+                ) {
+                  return true;
+                }
+                if (
+                  item?.id &&
+                  txId === 'tx_rec_' + sanitizedRecId + '_' + dueDate
+                ) {
+                  return true;
+                }
+                if (String(tx.date || '') !== dueDate) return false;
+
+                const descLower = String(tx.description || '').trim().toLowerCase();
+                if (!nameLower || !descLower) return false;
+                if (descLower === nameLower) return true;
+                const rawTxCat = String(tx.category || '').trim();
+                const txCatCanonical = rawTxCat
+                  ? normalizeToCanonicalCategory(rawTxCat, 'Expense', String(tx.description || ''))
+                  : '';
+                return Boolean(
+                  (!txCatCanonical || txCatCanonical === cat) &&
+                  nameLower.length >= 3 &&
+                  descLower.length >= 3 &&
+                  (descLower.includes(nameLower) || nameLower.includes(descLower))
+                );
+              });
+              return !isPaidForDueDate;
+            });
+
+            if (unpaidDueDates.length > 0) {
+              unpaidReserveByCategory.set(
+                cat,
+                (unpaidReserveByCategory.get(cat) || 0) + amt * unpaidDueDates.length
+              );
+              const arr = unpaidItemsByCategory.get(cat) || [];
+              unpaidDueDates.forEach((dueDate) => {
+                arr.push({ name: (name || cat) + ' · ' + dueDate, amount: amt, kind: 'recurring' });
+              });
+              unpaidItemsByCategory.set(cat, arr);
+            }
+            continue;
+          }
+
           totalCommittedByCategory.set(cat, (totalCommittedByCategory.get(cat) || 0) + amt);
 
           if (skipReserve) continue;
