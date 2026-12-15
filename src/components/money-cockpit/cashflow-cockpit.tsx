@@ -346,7 +346,18 @@ export function CashflowCockpit() {
       group.push(transaction);
       groups.set(txDate, group);
     });
-    return Array.from(groups.entries()).map(([date, items]) => ({ date, label: dateGroupLabel(date), items }));
+    return Array.from(groups.entries()).map(([date, items]) => ({
+      date,
+      label: dateGroupLabel(date),
+      items,
+      totalExpense: items.reduce(
+        (total, transaction) =>
+          transaction.type === 'expense'
+            ? total + getAmountInBaseCurrency(transaction.amount, transaction.currency, transaction.baseAmount)
+            : total,
+        0
+      ),
+    }));
   }, [filteredRecent]);
 
   const periodKind = selectedMonth === 'all' ? 'all' : selectedMonth.startsWith('year-') ? 'year' : 'month';
@@ -910,8 +921,13 @@ export function CashflowCockpit() {
                 <AnimatePresence initial={false}>
                   {recentGroups.map((group) => (
                     <div key={group.date}>
-                      <div className="px-4 sm:px-0 py-2.5 text-xs font-medium text-muted-foreground border-b border-[var(--hairline)] bg-black/[0.015] dark:bg-white/[0.02]">
-                        {group.label}
+                      <div className="px-4 sm:px-0 py-2.5 text-xs font-medium text-muted-foreground border-b border-[var(--hairline)] bg-black/[0.015] dark:bg-white/[0.02] flex items-center justify-between gap-3">
+                        <span>{group.label}</span>
+                        {group.totalExpense > 0 && (
+                          <span className="shrink-0 text-[11px] font-semibold text-[var(--coral)] kinova-money">
+                            Spent {formatMoney(group.totalExpense)}
+                          </span>
+                        )}
                       </div>
                       <div className="divide-y divide-[var(--hairline)]">
                         {group.items.map((transaction) => {
