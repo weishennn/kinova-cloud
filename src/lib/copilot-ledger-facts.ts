@@ -13,14 +13,24 @@ import {
 } from './receipt-items.ts';
 import { getLocalDateString } from './date-helper.ts';
 import { getAmountInBaseCurrency } from './currency.ts';
+import { normalizeReceiptTime } from './duplicate-detector.ts';
 
 export interface DeterministicLedgerFacts {
-  queryType: 'analytics' | 'item_lookup' | 'merchant_lookup' | 'general';
+  queryType: 'analytics' | 'claim_lookup' | 'item_lookup' | 'merchant_lookup' | 'general';
   timeframeLabel: string;
   timeframeRange?: { startDate: string; endDate: string };
   categoryLabel?: string;
   exactTotalSpent: number;
   transactionCount: number;
+  claimableTotal?: number;
+  receiptBackedTotal?: number;
+  totalCategorySpent?: number;
+  spentWithoutReceipt?: number;
+  receiptOutsideTimeTotal?: number;
+  unverifiedReceiptTimeTotal?: number;
+  unverifiedReceiptTimeCount?: number;
+  claimTimeThreshold?: string;
+  claimTimeAmbiguous?: boolean;
   matchingTransactionIds: string[];
   isFoundInPersonalLedger: boolean;
   categoryBreakdown?: Array<{ category: string; amount: number; percentage: number }>;
@@ -40,6 +50,48 @@ export interface DeterministicLedgerFacts {
     isLowest: boolean;
   }>;
   relevantTransactionsSample: SpendingTransaction[];
+}
+
+function parseClaimTimeRule(query: string): { specified: boolean; threshold?: string; ambiguous: boolean } {
+  const englishMatch = query.match(/\b(?:after|from|past)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
+  const chineseMatch = query.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:点|时)?\s*(?:之后|以后|后)/i);
+  const match = englishMatch || chineseMatch;
+  if (!match) return { specified: false, ambiguous: false };
+
+  let hour = Number(match[1]);
+  const minute = Number(match[2] || 0);
+  const period = match[3]?.toUpperCase();
+  if (hour > 23 || minute > 59) return { specified: true, ambiguous: true };
+
+  if (period === 'PM') hour = hour % 12 + 12;
+  else if (period === 'AM') hour %= 12;
+  else if (hour <= 12) {
+    if (!/(dinner|supper|晚餐|晚饭|宵夜)/i.test(query)) {
+      return { specified: true, ambiguous: true };
+    }
+    hour = hour === 12 ? 12 : hour + 12;
+  }
+
+  return {
+    specified: true,
+    threshold: `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`,
+    ambiguous: false,
+  };
+}
+
+function getReceiptTime(tx: SpendingTransaction): string | null {
+  const directTime = normalizeReceiptTime(tx.receiptTime);
+  if (directTime) return directTime;
+  const noteTime = tx.notes?.match(/\[Receipt time:\s*([^\]]+)\]/i)?.[1];
+  return normalizeReceiptTime(noteTime);
+}
+
+function sumTransactionAmounts(transactions: SpendingTransaction[]): number {
+  return Number(
+    transactions
+      .reduce((sum, tx) => sum + getAmountInBaseCurrency(tx.amount || 0, tx.currency, tx.baseAmount), 0)
+      .toFixed(2)
+  );
 }
 
 /**
@@ -62,6 +114,62 @@ export function computeDeterministicLedgerFacts<T extends SpendingTransaction>(
   const targetCategory = resolveTargetCategory(cleanKeyword || cleanQuery, distinctCategories);
   const isCheapestOrPriceLadderQuery = /(最便宜|cheapest|cheaper|哪家|哪间|哪里|price ladder|lowest price|best price)/i.test(cleanQuery);
   const isLargestOrBigExpenseQuery = /(大额|最大|最贵|highest|largest|biggest|most expensive|top spend)/i.test(cleanQuery);
+  const isTaxReliefQuery = /(tax\s*relief|tax[- ]deductible|lhdn|income\s+tax|tax\s+refund|扣税|税务减免|个人所得税|报税抵扣|cukai|pelepasan cukai)/i.test(cleanQuery);
+  const isClaimQuery = !isTaxReliefQuery && /(claim(?:able)?|reimburse(?:ment)?|报销|申领|索赔)/i.test(cleanQuery);
+
+  // "Can I claim?" is a receipt-backed claims question, not a request for the
+  // category's raw spending total. The app has no employer policy or approval
+  // limits, so only expenses with an attached receipt count as claim-ready.
+  if (isClaimQuery) {
+    const analytics = computeSpendingAnalytics(cleanQuery, validTransactions, today);
+    const timeRule = parseClaimTimeRule(cleanQuery);
+    const receiptTransactions = analytics.matchingTransactions.filter((tx) => Boolean(tx.receiptUrl));
+    const receiptTimes = new Map(receiptTransactions.map((tx) => [tx.id, getReceiptTime(tx)]));
+    const claimReadyTransactions = timeRule.specified && !timeRule.ambiguous && timeRule.threshold
+      ? receiptTransactions.filter((tx) => {
+          const receiptTime = receiptTimes.get(tx.id);
+          return Boolean(receiptTime && receiptTime > timeRule.threshold!);
+        })
+      : timeRule.ambiguous
+        ? []
+        : receiptTransactions;
+    const unknownReceiptTimeTransactions = timeRule.specified
+      ? receiptTransactions.filter((tx) => !receiptTimes.get(tx.id))
+      : [];
+    const outsideTimeTransactions = timeRule.specified && !timeRule.ambiguous && timeRule.threshold
+      ? receiptTransactions.filter((tx) => {
+          const receiptTime = receiptTimes.get(tx.id);
+          return Boolean(receiptTime && receiptTime <= timeRule.threshold!);
+        })
+      : [];
+    const claimableTotal = sumTransactionAmounts(claimReadyTransactions);
+    const receiptBackedTotal = sumTransactionAmounts(receiptTransactions);
+    const totalCategorySpent = Number(analytics.totalSpent.toFixed(2));
+
+    return {
+      queryType: 'claim_lookup',
+      timeframeLabel: analytics.timeframe.label,
+      timeframeRange: {
+        startDate: analytics.timeframe.startDate,
+        endDate: analytics.timeframe.endDate,
+      },
+      categoryLabel: analytics.categoryLabel,
+      exactTotalSpent: claimableTotal,
+      transactionCount: claimReadyTransactions.length,
+      claimableTotal,
+      receiptBackedTotal,
+      totalCategorySpent,
+      spentWithoutReceipt: Number(Math.max(0, totalCategorySpent - receiptBackedTotal).toFixed(2)),
+      receiptOutsideTimeTotal: sumTransactionAmounts(outsideTimeTransactions),
+      unverifiedReceiptTimeTotal: sumTransactionAmounts(unknownReceiptTimeTransactions),
+      unverifiedReceiptTimeCount: unknownReceiptTimeTransactions.length,
+      claimTimeThreshold: timeRule.threshold,
+      claimTimeAmbiguous: timeRule.ambiguous,
+      matchingTransactionIds: claimReadyTransactions.map((tx) => tx.id),
+      isFoundInPersonalLedger: analytics.transactionCount > 0,
+      relevantTransactionsSample: claimReadyTransactions.slice(0, 30),
+    };
+  }
 
   // Check if query names a specific merchant/item even alongside a category (e.g. "Shell petrol")
   const GENERIC_QUERY_WORDS = new Set([

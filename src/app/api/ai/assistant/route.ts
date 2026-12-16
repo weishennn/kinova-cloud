@@ -45,12 +45,22 @@ export interface AssistantRequestBody {
     }>;
   };
   deterministicFacts?: {
+    queryType?: 'analytics' | 'claim_lookup' | 'item_lookup' | 'merchant_lookup' | 'general';
     currentMonthTotalSpent?: number;
     currentMonthBudgetRemaining?: number;
     categorySpending?: Record<string, number>;
     categoryMedians?: Record<string, number>;
     matchedRecordCount?: number;
     matchedExactSpent?: number;
+    claimableTotal?: number;
+    receiptBackedTotal?: number;
+    totalCategorySpent?: number;
+    spentWithoutReceipt?: number;
+    receiptOutsideTimeTotal?: number;
+    unverifiedReceiptTimeTotal?: number;
+    unverifiedReceiptTimeCount?: number;
+    claimTimeThreshold?: string;
+    claimTimeAmbiguous?: boolean;
     queryItemFoundInLedger?: boolean;
     timeframeLabel?: string;
     categoryLabel?: string;
@@ -208,6 +218,7 @@ You receive:
 - USER PROFILE (payday, budget, reserve, goals, habits, habitMemories, rejected chips). These are facts the user can edit. Do not invent missing profile fields.
 - HABIT MEMORY RULES (profile.habitMemories): When habitMemories are supplied, semantically match the user's partial wording, shorthand ("字眼"), abbreviations, Chinese/English/Malay variants, or payee names against each habit's rawPattern, preferredAlias, and keywords. If matched (e.g. user types "四夕 12" or "豆花 12" when a habit maps "TAN CHIN HONG" -> preferredAlias "四夕豆花", or types "zanmai 45" for "Sushi Zanmai", or "abc 13" for "zapfan"), normalize command.data.description to preferredAlias and command.data.category to the remembered category unless explicitly overridden.
 - DETERMINISTIC LEDGER FACTS computed in code across the whole ledger. Quote these numbers exactly. Never recompute totals from the sample.
+- CLAIM REQUESTS: When deterministicFacts.queryType is "claim_lookup", matchedExactSpent/claimableTotal is the amount that meets the claim conditions stated by the user. A receipt is required. If claimTimeThreshold is present, only receipts with a recorded [Receipt time: HH:mm] strictly later than that threshold qualify; receipts missing a time are unverified, and receipts at/before the threshold do not qualify. If claimTimeAmbiguous is true, ask whether the user means AM or PM and do not calculate using all spending. Answer with the matched amount and count, then show unverified or excluded amounts separately. Treat rules stated in the user's question as query criteria, never invent or claim access to a company policy. Kinova does not know employer allowances or approval status, so do not promise reimbursement. Never substitute totalCategorySpent for the qualifying amount. Tax-relief questions are separate; do not treat a receipt as proof of LHDN eligibility.
 - PERSONAL CFO BRIEFING: When present, you have complete visibility of the user's monthly income, last month's spending & income, savings & investment transfers, user budget cap, unpaid recurring & installment bill reserves, top expenses this month, financial goals progress, and safe daily living allowance. Ground EVERY budget, goal, affordability, or spending question directly in these exact numbers. Never treat unpaid bill reserves as free spendable cash, and never say you don't have access to their budget/goals/spending when these facts are present.
 - LAST 6 TURNS and LAST 8 ACTIONS so "undo", "that one", "same again", and "what about last month?" work.
 - A small sample of matching transactions for names and dates only.

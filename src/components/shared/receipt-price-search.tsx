@@ -154,6 +154,50 @@ function formatPrice(currency: string | undefined, amount: number): string {
   }
 }
 
+function buildClaimAnswer(query: string, facts: DeterministicLedgerFacts): string {
+  const isChinese = /[\u4e00-\u9fff]/.test(query);
+  const category = facts.categoryLabel || (isChinese ? '全部分类' : 'all categories');
+  const timeframe = facts.timeframeLabel || (isChinese ? '所选期间' : 'the selected period');
+  const claimableTotal = facts.claimableTotal ?? facts.exactTotalSpent;
+  const receiptBackedTotal = facts.receiptBackedTotal ?? claimableTotal;
+  const threshold = facts.claimTimeThreshold;
+
+  if (facts.claimTimeAmbiguous) {
+    return isChinese
+      ? `我看到你要求统计“某个时间之后”的收据，但没有写明早上还是晚上。${timeframe}「${category}」目前有收据的支出为 ${formatPrice('MYR', receiptBackedTotal)}；请补充具体时段后，我再筛出符合条件的金额。`
+      : `The time cutoff in your claim rule is ambiguous because AM/PM was not specified. There is ${formatPrice('MYR', receiptBackedTotal)} in receipt-backed ${category} spending for ${timeframe}; tell me the intended time before I filter it.`;
+  }
+
+  const criteria = threshold
+    ? (isChinese ? `有收据且收据时间晚于 ${threshold}` : `a receipt with a recorded time later than ${threshold}`)
+    : (isChinese ? '有收据' : 'a receipt attached');
+  const count = facts.transactionCount;
+  const answer = isChinese
+    ? `按你这次给出的条件（${criteria}），${timeframe}「${category}」有 ${count} 笔符合，合计 ${formatPrice('MYR', claimableTotal)}。`
+    : `Using the conditions you gave (${criteria}), ${count} ${count === 1 ? 'expense' : 'expenses'} in ${category} match for ${timeframe}, totaling ${formatPrice('MYR', claimableTotal)}.`;
+  const details: string[] = [answer];
+
+  if (threshold && (facts.unverifiedReceiptTimeCount || 0) > 0) {
+    details.push(isChinese
+      ? `另有 ${facts.unverifiedReceiptTimeCount} 笔有收据但账本未记录收据时间（${formatPrice('MYR', facts.unverifiedReceiptTimeTotal || 0)}），无法确认是否晚于 ${threshold}。`
+      : `${facts.unverifiedReceiptTimeCount} more receipt-backed expenses (${formatPrice('MYR', facts.unverifiedReceiptTimeTotal || 0)}) have no recorded receipt time, so I cannot confirm whether they meet the cutoff.`);
+  }
+  if (threshold && (facts.receiptOutsideTimeTotal || 0) > 0) {
+    details.push(isChinese
+      ? `${formatPrice('MYR', facts.receiptOutsideTimeTotal || 0)} 有收据，但时间不晚于 ${threshold}，不计入符合金额。`
+      : `${formatPrice('MYR', facts.receiptOutsideTimeTotal || 0)} has receipts, but their recorded times are not later than ${threshold}, so they are excluded.`);
+  }
+  if ((facts.spentWithoutReceipt || 0) > 0) {
+    details.push(isChinese
+      ? `另有 ${formatPrice('MYR', facts.spentWithoutReceipt || 0)} 支出未附收据。`
+      : `Another ${formatPrice('MYR', facts.spentWithoutReceipt || 0)} of spending has no receipt attached.`);
+  }
+  details.push(isChinese
+    ? '这是按你这次提供的规则和账本现有凭证计算的金额；Kinova没有公司政策或审批记录，不能确认公司最终会否报销。'
+    : 'This uses the rule you gave and the receipts recorded in your ledger. Kinova does not have your employer policy or approval status, so it cannot confirm final reimbursement.');
+  return details.join('\n');
+}
+
 function stableItemKey(item: StoredReceiptItem): string {
   return `${item.brand || ''} ${item.name} ${item.productType || ''}`
     .toLocaleLowerCase()
@@ -447,6 +491,7 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
     const idSet = new Set(ids);
     return allTransactions.filter((t) => idSet.has(t.id));
   }, [allTransactions, copilotState.matchingTransactionIds, copilotState.deterministicFacts]);
+  const isClaimLookup = copilotState.deterministicFacts?.queryType === 'claim_lookup';
 
   // Use the same thinking assistant + multi-turn memory as the home command bar.
   const fetchCopilot = async (userQuery: string) => {
@@ -456,6 +501,37 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
       const todayStr = getLocalDateString();
       const profile = getUserMoneyProfile(allTransactions);
       const deterministicFacts = computeDeterministicLedgerFacts(userQuery, allTransactions);
+      if (deterministicFacts.queryType === 'claim_lookup') {
+        const answerText = buildClaimAnswer(userQuery, deterministicFacts);
+        pendingContextRef.current = null;
+        sessionTurnsRef.current = [
+          ...sessionTurnsRef.current,
+          { role: 'user' as const, text: userQuery },
+          { role: 'assistant' as const, text: answerText },
+        ].slice(-6);
+        setConversationHistory((prev) => [
+          ...prev.slice(-4),
+          { role: 'user', text: userQuery },
+          { role: 'assistant', text: answerText },
+        ]);
+        setCopilotState({
+          status: 'ready',
+          headline: '申领金额核算',
+          answer: answerText,
+          type: 'analytics',
+          mode: 'advise',
+          timeframe: deterministicFacts.timeframeLabel,
+          matchedCount: deterministicFacts.transactionCount,
+          exactTotalSpent: deterministicFacts.claimableTotal ?? deterministicFacts.exactTotalSpent,
+          isFoundInPersonalLedger: deterministicFacts.isFoundInPersonalLedger,
+          showLedgerAbsenceNotice: false,
+          matchingTransactionIds: deterministicFacts.matchingTransactionIds,
+          priceLadder: deterministicFacts.priceLadder,
+          deterministicFacts,
+        });
+        return;
+      }
+
       const turn = await runKinovaTurn({
         text: userQuery,
         today: todayStr,
@@ -1540,12 +1616,32 @@ export function ReceiptPriceSearch({ returnTo = '/', onClose, isOpen }: ReceiptP
                       )}
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white/90 font-medium whitespace-nowrap">
                         <span>📊</span>
-                        <span>匹配记录: {copilotState.matchedCount ?? copilotState.deterministicFacts?.transactionCount ?? 0} 笔</span>
+                        <span>{isClaimLookup ? '有收据记录' : '匹配记录'}: {copilotState.matchedCount ?? copilotState.deterministicFacts?.transactionCount ?? 0} 笔</span>
                       </span>
-                      {(copilotState.exactTotalSpent != null && copilotState.exactTotalSpent > 0) && (
+                      {(copilotState.exactTotalSpent != null && (copilotState.exactTotalSpent > 0 || (isClaimLookup && !copilotState.deterministicFacts?.claimTimeAmbiguous))) && (
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 text-xs text-emerald-200 font-mono font-bold whitespace-nowrap tabular-nums">
                           <span>💰</span>
-                          <span>账本确切总计: {formatPrice('MYR', copilotState.exactTotalSpent)}</span>
+                          <span>{isClaimLookup ? '符合条件金额' : '账本确切总计'}: {formatPrice('MYR', copilotState.exactTotalSpent)}</span>
+                        </span>
+                      )}
+                      {isClaimLookup && copilotState.deterministicFacts?.totalCategorySpent != null && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white/[0.06] border border-white/10 text-xs text-white/75 font-mono whitespace-nowrap tabular-nums">
+                          <span>本类总支出: {formatPrice('MYR', copilotState.deterministicFacts.totalCategorySpent)}</span>
+                        </span>
+                      )}
+                      {isClaimLookup && copilotState.deterministicFacts?.spentWithoutReceipt != null && copilotState.deterministicFacts.spentWithoutReceipt > 0 && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-400/20 text-xs text-amber-100/85 font-mono whitespace-nowrap tabular-nums">
+                          <span>缺收据: {formatPrice('MYR', copilotState.deterministicFacts.spentWithoutReceipt)}</span>
+                        </span>
+                      )}
+                      {isClaimLookup && (copilotState.deterministicFacts?.receiptOutsideTimeTotal || 0) > 0 && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-400/20 text-xs text-amber-100/85 font-mono whitespace-nowrap tabular-nums">
+                          <span>时间不符: {formatPrice('MYR', copilotState.deterministicFacts?.receiptOutsideTimeTotal || 0)}</span>
+                        </span>
+                      )}
+                      {isClaimLookup && (copilotState.deterministicFacts?.unverifiedReceiptTimeTotal || 0) > 0 && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-400/20 text-xs text-amber-100/85 font-mono whitespace-nowrap tabular-nums">
+                          <span>时间未记录: {formatPrice('MYR', copilotState.deterministicFacts?.unverifiedReceiptTimeTotal || 0)}</span>
                         </span>
                       )}
                     </div>

@@ -193,6 +193,7 @@ export interface PersonalCashflowBriefing {
 }
 
 export interface DeterministicLedgerFacts {
+  queryType?: 'analytics' | 'claim_lookup' | 'item_lookup' | 'merchant_lookup' | 'general';
   currentMonthTotalSpent: number;
   currentMonthBudgetRemaining: number | null;
   categorySpending: Record<string, number>;
@@ -201,6 +202,15 @@ export interface DeterministicLedgerFacts {
   categoryMedians: Record<string, number>;
   matchedRecordCount: number;
   matchedExactSpent: number;
+  claimableTotal?: number;
+  receiptBackedTotal?: number;
+  totalCategorySpent?: number;
+  spentWithoutReceipt?: number;
+  receiptOutsideTimeTotal?: number;
+  unverifiedReceiptTimeTotal?: number;
+  unverifiedReceiptTimeCount?: number;
+  claimTimeThreshold?: string;
+  claimTimeAmbiguous?: boolean;
   queryItemFoundInLedger: boolean;
   timeframeLabel?: string;
   categoryLabel?: string;
@@ -649,6 +659,16 @@ export function computeDeterministicLedgerFacts(
 
   let matchedRecordCount = 0;
   let matchedExactSpent = 0;
+  let queryType: DeterministicLedgerFacts['queryType'];
+  let claimableTotal: number | undefined;
+  let receiptBackedTotal: number | undefined;
+  let totalCategorySpent: number | undefined;
+  let spentWithoutReceipt: number | undefined;
+  let receiptOutsideTimeTotal: number | undefined;
+  let unverifiedReceiptTimeTotal: number | undefined;
+  let unverifiedReceiptTimeCount: number | undefined;
+  let claimTimeThreshold: string | undefined;
+  let claimTimeAmbiguous: boolean | undefined;
   let queryItemFoundInLedger = false;
   let timeframeLabel: string | undefined;
   let categoryLabel: string | undefined;
@@ -661,6 +681,7 @@ export function computeDeterministicLedgerFacts(
   if (cleanQuery.length >= 2) {
     try {
       const copilotFacts = computeCopilotFacts(cleanQuery, transactions as any, today);
+      queryType = copilotFacts.queryType;
       timeframeLabel = copilotFacts.timeframeLabel;
       categoryLabel = copilotFacts.categoryLabel;
       priceLadder = copilotFacts.priceLadder;
@@ -680,6 +701,17 @@ export function computeDeterministicLedgerFacts(
         matchedRecordCount = copilotFacts.transactionCount;
         matchedExactSpent = copilotFacts.exactTotalSpent;
         queryItemFoundInLedger = true;
+      }
+      if (copilotFacts.queryType === 'claim_lookup') {
+        claimableTotal = copilotFacts.claimableTotal ?? copilotFacts.exactTotalSpent;
+        receiptBackedTotal = copilotFacts.receiptBackedTotal ?? 0;
+        totalCategorySpent = copilotFacts.totalCategorySpent ?? 0;
+        spentWithoutReceipt = copilotFacts.spentWithoutReceipt ?? 0;
+        receiptOutsideTimeTotal = copilotFacts.receiptOutsideTimeTotal ?? 0;
+        unverifiedReceiptTimeTotal = copilotFacts.unverifiedReceiptTimeTotal ?? 0;
+        unverifiedReceiptTimeCount = copilotFacts.unverifiedReceiptTimeCount ?? 0;
+        claimTimeThreshold = copilotFacts.claimTimeThreshold;
+        claimTimeAmbiguous = copilotFacts.claimTimeAmbiguous;
       }
     } catch (err) {
       console.warn('[computeDeterministicLedgerFacts] Copilot facts error:', err);
@@ -706,6 +738,7 @@ export function computeDeterministicLedgerFacts(
   }
 
   return {
+    queryType,
     currentMonthTotalSpent: Number(currentMonthTotalSpent.toFixed(2)),
     currentMonthBudgetRemaining:
       currentMonthBudgetRemaining !== null ? Number(currentMonthBudgetRemaining.toFixed(2)) : null,
@@ -715,6 +748,15 @@ export function computeDeterministicLedgerFacts(
     categoryMedians,
     matchedRecordCount,
     matchedExactSpent: Number(matchedExactSpent.toFixed(2)),
+    claimableTotal,
+    receiptBackedTotal,
+    totalCategorySpent,
+    spentWithoutReceipt,
+    receiptOutsideTimeTotal,
+    unverifiedReceiptTimeTotal,
+    unverifiedReceiptTimeCount,
+    claimTimeThreshold,
+    claimTimeAmbiguous,
     queryItemFoundInLedger,
     timeframeLabel,
     categoryLabel,

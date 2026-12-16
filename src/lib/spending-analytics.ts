@@ -12,6 +12,8 @@ export interface SpendingTransaction {
   description?: string;
   currency?: string;
   receiptUrl?: string;
+  notes?: string;
+  receiptTime?: string;
 }
 
 export interface SpendingTimeframe {
@@ -34,7 +36,7 @@ export const KNOWN_CATEGORY_TARGETS: SpendingCategoryTarget[] = [
   {
     key: 'Food',
     label: '餐饮美食 (Food & Dining)',
-    synonyms: ['food', 'dining', 'restaurant', 'cafe', 'makan', 'groceries', '餐饮', '饮食', '食物', '饭', '吃', '外卖', '超市', '买菜', '咖啡', 'coffee'],
+    synonyms: ['food', 'dining', 'restaurant', 'cafe', 'makan', 'groceries', 'dinner', 'supper', '餐饮', '饮食', '食物', '饭', '晚餐', '晚饭', '晚膳', '宵夜', '吃', '外卖', '超市', '买菜', '咖啡', 'coffee'],
   },
   {
     key: 'Transport',

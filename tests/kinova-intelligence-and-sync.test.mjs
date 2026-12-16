@@ -105,6 +105,36 @@ test('Copilot deterministic facts build fuel price ladder even with petrol categ
   assert.equal(bigFacts.largestExpense?.amount, 1299);
 });
 
+test('Claim lookup applies user receipt and after-8pm rules instead of returning category spending', () => {
+  const refDate = '2026-12-16';
+  const txs = [
+    { id: 'claim-valid', date: '2026-12-03', type: 'expense', category: 'Food & Dining', description: 'Sushi Zanmai', amount: 45, currency: 'MYR', receiptUrl: 'receipt-1', notes: '[Receipt time: 20:01]' },
+    { id: 'claim-at-cutoff', date: '2026-12-04', type: 'expense', category: 'Food & Dining', description: 'Mamak Dinner', amount: 12, currency: 'MYR', receiptUrl: 'receipt-2', notes: '[Receipt time: 20:00]' },
+    { id: 'claim-time-missing', date: '2026-12-05', type: 'expense', category: 'Food & Dining', description: 'Cafe', amount: 20, currency: 'MYR', receiptUrl: 'receipt-3' },
+    { id: 'claim-receipt-missing', date: '2026-12-06', type: 'expense', category: 'Food & Dining', description: 'Dinner', amount: 30, currency: 'MYR', notes: '[Receipt time: 21:00]' },
+    { id: 'claim-other-category', date: '2026-12-07', type: 'expense', category: 'Transport', description: 'Late Grab', amount: 88, currency: 'MYR', receiptUrl: 'receipt-4', notes: '[Receipt time: 21:00]' },
+    { id: 'claim-previous-month', date: '2026-11-30', type: 'expense', category: 'Food & Dining', description: 'Dinner', amount: 99, currency: 'MYR', receiptUrl: 'receipt-5', notes: '[Receipt time: 21:00]' },
+  ];
+
+  const facts = computeCopilotFacts(
+    '凡事有receipt然后8点后的晚餐都可以claim，这个月有多少可以claim',
+    txs,
+    refDate,
+  );
+
+  assert.equal(facts.queryType, 'claim_lookup');
+  assert.equal(facts.claimTimeThreshold, '20:00');
+  assert.equal(facts.exactTotalSpent, 45);
+  assert.equal(facts.transactionCount, 1);
+  assert.deepEqual(facts.matchingTransactionIds, ['claim-valid']);
+  assert.equal(facts.totalCategorySpent, 107);
+  assert.equal(facts.receiptBackedTotal, 77);
+  assert.equal(facts.spentWithoutReceipt, 30);
+  assert.equal(facts.receiptOutsideTimeTotal, 12);
+  assert.equal(facts.unverifiedReceiptTimeCount, 1);
+  assert.equal(facts.unverifiedReceiptTimeTotal, 20);
+});
+
 test('CFO Cashflow Briefing computes month-over-month totals, top expenses, goals progress, and consistent rebalance payload', () => {
   const txs = [
     { id: 'inc_cur', date: '2026-11-01', type: 'income', category: 'Salary', description: 'Nov Salary', amount: 6000, currency: 'MYR' },
